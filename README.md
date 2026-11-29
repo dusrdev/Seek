@@ -35,19 +35,15 @@ On supported runtimes, NuGet resolves Seek's native AOT package for the current 
 
 ## Agent Skill
 
-This repo includes a reusable agent skill for path search with `seek`:
+Install the bundled Seek skill for the current user on Windows, macOS, or Linux.
 
-- Skill path: `.agents/skills/seek-file-search`
-
-The bundled metadata is directly usable by Codex and other agents that understand the same skill layout. For agents that use a different schema, the skill content can still be copied and adapted.
-
-To install it into a global skills folder, copy that directory into your agent skills directory, for example:
-
-```bash
-cp -R .agents/skills/seek-file-search ~/.agents/skills/seek-file-search
+```text
+seek install-skill
 ```
 
-The skill guides agents to prefer `seek` for filesystem path lookup instead of `find`, `fd`, or `ls | grep`, and to use `rg` only for file-content search. Cursor, Claude, and other agents with different skill formats will require user-side customization for now.
+The command works offline and prints its destination under your home directory at `.agents/skills/seek-file-search`. Each run replaces `SKILL.md` and `agents/openai.yaml` with the copies bundled in the Seek executable you ran. This replaces local edits to those two files and leaves other files in the skill directory alone.
+
+The skill guides agents to use `seek` for path lookup and `rg` for file-content search. Its source is in [`.agents/skills/seek-file-search`](.agents/skills/seek-file-search). Agents that use a different skills location or format may require manual setup.
 
 ## Usage
 

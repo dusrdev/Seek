@@ -7,5 +7,6 @@ app.UseFilter<GlobalExceptionHandler>();
 app.Add("", Commands.SearchAsync);
 app.Add("delete", Commands.DeleteAsync);
 app.Add("check-for-updates", Commands.CheckForUpdatesAsync);
+app.Add("install-skill", Commands.InstallSkill);
 
 await app.RunAsync(args);

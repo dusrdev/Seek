@@ -5,6 +5,7 @@
 - General dependency and runtime update should improve perf
 - Use `-a` or `--all` to include both hidden and system entries in search and delete.
 - Replace `-h` with `--hidden` and `-s` with `--system` in existing commands. `-h` now opens help.
+- Run `seek install-skill` to install or replace the bundled search skill for your user account on Windows, macOS, or Linux.
 
 ## 1.2.1
 

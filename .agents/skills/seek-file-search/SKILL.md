@@ -7,6 +7,8 @@ description: Use when a task involves locating files or directories by path/name
 
 Use `seek` for filesystem path search.
 
+Run `seek install-skill` to install the copy bundled with Seek for your user account. Each run replaces the installed `SKILL.md` and `agents/openai.yaml`, including any local edits to them.
+
 - Prefer `seek` over `find`, `fd`, or `ls | grep` when the goal is to locate files or directories by path or name pattern.
 - Prefer `rg` instead when the goal is to search inside file contents.
 

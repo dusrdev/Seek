@@ -36,6 +36,7 @@
 - The CLI exposes a default search command wired in `Program.cs` via `app.Add("", Commands.SearchAsync)`.
 - The CLI also exposes a named destructive subcommand wired via `app.Add("delete", Commands.DeleteAsync)`.
 - The CLI also exposes a named utility subcommand wired via `app.Add("check-for-updates", Commands.CheckForUpdatesAsync)`.
+- The CLI installs its bundled agent skill via `app.Add("install-skill", Commands.InstallSkill)`.
 - The default command positional argument is the search query.
 - Current arguments and defaults from `Commands.SearchAsync`:
   - `query`: required positional argument.
@@ -79,6 +80,7 @@
 - `seek delete` collapses descendants under matched directories before preview or apply.
 - `seek delete` deletes sequentially, prints one `OK` or `FAIL` line per candidate in apply mode, and returns exit code `1` if any deletion fails.
 - `seek check-for-updates` compares the same version that `--version` displays against the latest published NuGet package version and prints either update instructions or an up-to-date message.
+- `seek install-skill` writes or replaces `SKILL.md` and `agents/openai.yaml` in `.agents/skills/seek-file-search` under the user's home directory.
 - Worker count is not user-configurable today. `FileSystemSearch` computes it as `Math.Max(1, Environment.ProcessorCount - 1)`.
 - Results are rendered to standard output through `PrettyConsole` when highlighting is enabled.
 - Global exception handling preserves validation and argument parse failures, prints cancellations as a non-error, and prints unexpected exception messages in red while setting exit code `1`.
@@ -143,6 +145,7 @@
 - The package embeds:
   - the repository `README.md` as package readme
   - `assets/seek-icon.png` as package icon, packed to `seek-icon.png`
+- The CLI build compiles the agent skill's Markdown and YAML files into the executable via `src/Seek.Cli/BundledSkill.targets`.
 - `DotnetToolSettings.xml` is generated into the `.nupkg` by the SDK during packing.
 - ConsoleAppFramework generates the default `--version` value from `<Version>` in `src/Seek.Cli/Seek.Cli.csproj`.
 - The release workflow materializes a base64-encoded `SNK` GitHub secret into a temporary `.snk` file and passes it as `StrongNameKeyPath`.

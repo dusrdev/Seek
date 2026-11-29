@@ -53,6 +53,7 @@
       - Maintenance release for the CLI framework and console stack.
       - Use -a or --all to include hidden and system entries.
       - Replace -h with --hidden and -s with --system. -h now opens help.
+      - Run seek install-skill to install or replace the bundled agent skill for your user account.
     </PackageReleaseNotes>
   </PropertyGroup>
 
@@ -82,6 +83,8 @@
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
+
+  <Import Project="BundledSkill.targets" />
 
   <Target Name="ExcludeAotSymbolsFromToolPackages" AfterTargets="PackTool" Condition="'$(PackAsTool)' == 'true' and '$(PublishAot)' == 'true'">
     <ItemGroup>
