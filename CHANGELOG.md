@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3
+
+- General dependency and runtime update should improve perf
+- Use `-a` or `--all` to include both hidden and system entries in search and delete.
+- Replace `-h` with `--hidden` and `-s` with `--system` in existing commands. `-h` now opens help.
+
 ## 1.2.1
 
 - Refreshed Seek's CLI framework integration and console dependency stack without changing the command surface or output contracts.

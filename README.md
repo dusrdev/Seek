@@ -121,7 +121,7 @@ seek delete report --apply
 seek delete ".*\\.tmp$" --regex --apply
 ```
 
-`seek delete` uses the same search-selection options as the default search command: `--regex`, `--case-sensitive`, `--hidden`, `--system`, `--files`, `--directories`, and `--root`.
+`seek delete` uses the same search-selection options as the default search command: `--regex`, `--case-sensitive`, `--hidden`, `--system`, `--all`, `--files`, `--directories`, and `--root`.
 
 Without `--apply`, `seek delete` prints the final candidate list and a `No changes were made...` hint. With `--apply`, it deletes each candidate sequentially and prints an `OK` or `FAIL` status line for each path.
 
@@ -137,8 +137,9 @@ Other useful options:
 - `--null` for NUL-terminated absolute paths that are safe to pipe into tools like `xargs -0`
 - `seek delete ... --apply` for built-in deletion after preview
 - `seek delete ... --apply --no-progress` for durable status lines without the live progress bar
-- `-h, --hidden` to include hidden files
-- `-s, --system` to include system files
+- `--hidden` to include hidden files and directories
+- `--system` to include system files and directories
+- `-a, --all` to include both, equivalent to `--hidden --system`
 
 ## Build From Source
 

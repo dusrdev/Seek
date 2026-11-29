@@ -27,7 +27,7 @@
 - `src/Seek.Core`
   The filesystem traversal engine, path matchers, and match-section model.
 - `tests/Seek.Core.Tests`
-  Integration-style search tests plus CLI/package consistency checks.
+  Integration-style search tests.
 - `tests/Seek.Cli.Tests`
   CLI command-surface tests that call command handlers such as `Commands.SearchAsync` and `Commands.DeleteAsync` directly with redirected `PrettyConsole.ConsoleContext` writers.
 
@@ -46,6 +46,7 @@
   - `null`: defaults to `false`.
   - `hidden`: defaults to `false`.
   - `system`: defaults to `false`.
+  - `all`: defaults to `false`.
   - `files`: defaults to `false`.
   - `directories`: defaults to `false`.
   - `root`: defaults to `"."`.
@@ -55,6 +56,7 @@
   - `caseSensitive`: defaults to `false`.
   - `hidden`: defaults to `false`.
   - `system`: defaults to `false`.
+  - `all`: defaults to `false`.
   - `files`: defaults to `false`.
   - `directories`: defaults to `false`.
   - `root`: defaults to `"."`.
@@ -63,8 +65,8 @@
 - Short aliases currently exposed by the command surface:
   - `-r` => `--regex`
   - `-p` => `--plain`
-  - `-h` => `--hidden`
-  - `-s` => `--system`
+  - `-h` => `--help`
+  - `-a` => `--all`
   - `-f` => `--files`
   - `-d` => `--directories`
 - If `plain` is `true`, the CLI writes the full path directly and does not emit PrettyConsole color/escape sequences for match sections.
@@ -72,10 +74,11 @@
 - If `null` is `true`, the CLI emits plain absolute NUL-terminated paths and bypasses highlight rendering.
 - If both `files` and `directories` are `false`, both result kinds are emitted. If both are `true`, the current behavior is also to emit both result kinds.
 - An empty search query matches all eligible entries under `root`.
+- `--all` is equivalent to `--hidden --system` for search and delete.
 - `seek delete` previews candidates by default, prints absolute candidate paths, and only deletes when `apply` is `true`.
 - `seek delete` collapses descendants under matched directories before preview or apply.
 - `seek delete` deletes sequentially, prints one `OK` or `FAIL` line per candidate in apply mode, and returns exit code `1` if any deletion fails.
-- `seek check-for-updates` compares `ConsoleApp.Version` against the latest published NuGet package version and prints either update instructions or an up-to-date message.
+- `seek check-for-updates` compares the same version that `--version` displays against the latest published NuGet package version and prints either update instructions or an up-to-date message.
 - Worker count is not user-configurable today. `FileSystemSearch` computes it as `Math.Max(1, Environment.ProcessorCount - 1)`.
 - Results are rendered to standard output through `PrettyConsole` when highlighting is enabled.
 - Global exception handling preserves validation and argument parse failures, prints cancellations as a non-error, and prints unexpected exception messages in red while setting exit code `1`.
@@ -141,7 +144,7 @@
   - the repository `README.md` as package readme
   - `assets/seek-icon.png` as package icon, packed to `seek-icon.png`
 - `DotnetToolSettings.xml` is generated into the `.nupkg` by the SDK during packing.
-- `ConsoleApp.Version` in `src/Seek.Cli/Program.cs` is expected to match the project `<Version>` in `src/Seek.Cli/Seek.Cli.csproj`.
+- ConsoleAppFramework generates the default `--version` value from `<Version>` in `src/Seek.Cli/Seek.Cli.csproj`.
 - The release workflow materializes a base64-encoded `SNK` GitHub secret into a temporary `.snk` file and passes it as `StrongNameKeyPath`.
 - The release workflow extracts the version once in a `metadata` job and reuses it across NuGet and GitHub release jobs.
 - The GitHub release workflow extracts only the matching `## <version>` section from `CHANGELOG.md`, so each released version needs its own clearly labeled section.

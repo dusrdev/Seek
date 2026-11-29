@@ -51,7 +51,8 @@
   <PropertyGroup>
     <PackageReleaseNotes>
       - Maintenance release for the CLI framework and console stack.
-      - No intentional CLI flag or output-contract changes.
+      - Use -a or --all to include hidden and system entries.
+      - Replace -h with --hidden and -s with --system. -h now opens help.
     </PackageReleaseNotes>
   </PropertyGroup>
 

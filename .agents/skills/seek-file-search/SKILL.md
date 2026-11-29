@@ -24,20 +24,22 @@ Use `seek` for filesystem path search.
   `seek '' --files`
 - Only files:
   `seek report --files`
-- Only directories:
-  `seek cache --directories`
-- Include hidden entries:
-  `seek cache --hidden`
-- Plain output for scripts:
-  `seek cache --plain`
-- NUL-delimited output for safe pipelines:
-  `seek cache --null | xargs -0 rm -rf`
-- Preview matching deletes:
-  `seek delete cache --directories`
-- Apply matching deletes:
-  `seek delete cache --directories --apply`
-- Apply matching deletes without the live progress bar:
-  `seek delete cache --directories --apply --no-progress`
+- Find directories whose paths contain `build-cache`:
+  `seek build-cache --directories`
+- Find file paths containing `settings.json`, including under hidden directories such as `.config`:
+  `seek 'settings.json' --files --hidden`
+- Find file paths containing `settings.json`, including hidden and system entries:
+  `seek 'settings.json' --files --all`
+- Print paths containing `app.log` as plain text for scripts:
+  `seek 'app.log' --plain`
+- Print NUL-delimited paths for matching `app.log` files:
+  `seek 'app.log' --files --null`
+- Preview deletion of matching `build-cache` directories:
+  `seek delete build-cache --directories`
+- Delete the matching directories:
+  `seek delete build-cache --directories --apply`
+- Delete the matching directories without the live progress bar:
+  `seek delete build-cache --directories --apply --no-progress`
 
 ## Workflow
 
@@ -51,6 +53,8 @@ Use `seek` for filesystem path search.
 - Directory-only matches: `--directories`
 - Regex patterns: `--regex`
 - Hidden entries: `--hidden`
+- System entries: `--system`
+- Both hidden and system entries: `-a` or `--all`
 - Case-sensitive path matching: `--case-sensitive`
 
 3. Use script-friendly output when piping results.
@@ -73,17 +77,17 @@ Use `seek` for filesystem path search.
 - `seek delete` previews absolute candidate paths and only deletes when `--apply` is present.
 - Do not pipe `seek --null` directly into commands like `rm`; `rm` expects argv, not stdin records.
 - For destructive operations, prefer inspecting results first, or use safe batching:
-  `seek cache --directories --null | xargs -0 -n 100 rm -rf`
+  `seek build-cache --directories --null | xargs -0 -n 100 rm -rf`
 
 ## Good Replacements
 
-- `find . -name '*cache*'`
-  `seek cache`
-- `find . -type d -name '*cache*'`
-  `seek cache --directories`
+- `find . -name '*app.log*'`
+  `seek 'app.log'`
+- `find . -type d -name '*build-cache*'`
+  `seek build-cache --directories`
 - `find . -type f -name '*.log'`
   `seek '\\.log$' --regex --files`
 - `ls -R | grep report`
   `seek report`
-- `find . -type d -name '*cache*' -print0 | xargs -0 rm -rf`
-  `seek delete cache --directories --apply`
+- `find . -type d -name '*build-cache*' -print0 | xargs -0 rm -rf`
+  `seek delete build-cache --directories --apply`
