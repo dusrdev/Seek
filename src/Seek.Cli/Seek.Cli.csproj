@@ -2,8 +2,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>Seek</AssemblyName>
-    <TargetFramework>net10.0</TargetFramework>
-    <RuntimeFrameworkVersion>10.0.0</RuntimeFrameworkVersion>
+    <TargetFramework>net11.0</TargetFramework>
+    <RuntimeFrameworkVersion>11.0.0</RuntimeFrameworkVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TrimMode>full</TrimMode>
@@ -12,6 +12,7 @@
     <AnalysisMode>All</AnalysisMode>
     <PublishReadyToRun>true</PublishReadyToRun>
     <PublishAot>true</PublishAot>
+    <Features>runtime-async=on</Features>
     <PublishTrimmed>true</PublishTrimmed>
     <IsAotCompatible>true</IsAotCompatible>
     <AotCompatible>true</AotCompatible>
@@ -22,7 +23,7 @@
     <GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StackTraceSupport>false</StackTraceSupport>
-    <Version>1.2.1</Version>
+    <Version>1.2.3</Version>
     <StripSymbols>true</StripSymbols>
     <RepositoryUrl>https://github.com/dusrdev/Seek</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -73,7 +74,7 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="..\..\assets\seek-icon.png" Pack="true" PackagePath="seek-icon.png" />
     <Analyzer Include="assets/ConsoleAppFramework.dll"/>
-    <PackageReference Include="PrettyConsole" Version="6.0.1" />
+    <PackageReference Include="PrettyConsole" Version="6.0.2" />
   </ItemGroup>
 
   <PropertyGroup>
