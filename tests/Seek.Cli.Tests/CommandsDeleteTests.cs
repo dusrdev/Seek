@@ -258,6 +258,7 @@ public sealed class CommandsDeleteTests {
 					CaseSensitive: false,
 					Hidden: false,
 					System: false,
+					All: false,
 					Files: files,
 					Directories: directories,
 					Root: root),
