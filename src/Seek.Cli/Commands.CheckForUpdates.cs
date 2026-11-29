@@ -15,10 +15,10 @@ internal static partial class Commands {
 	/// <returns></returns>
 	public static async Task<int> CheckForUpdatesAsync(CancellationToken cancellationToken = default) {
 		const string packageId = "Seek";
-		string consoleAppVersion = ConsoleApp.Version ?? string.Empty;
+		var appVersion = ConsoleApp.EffectiveVersion;
 
-		if (!Version.TryParse(consoleAppVersion, out var currentVersion)) {
-			throw new ArgumentException("Current app version is invalid", nameof(consoleAppVersion));
+		if (!Version.TryParse(appVersion, out var currentVersion)) {
+			throw new ArgumentException("Current app version is invalid", nameof(appVersion));
 		}
 
 		var nugetVersion = await GetLatestPublishedVersionAsync(packageId, cancellationToken).ConfigureAwait(false);
@@ -26,7 +26,7 @@ internal static partial class Commands {
 		if (nugetVersion > currentVersion) {
 			Console.WriteLineInterpolated(
 				$"""
-				Your version {CliPalette.Warning}{consoleAppVersion}{Color.Default} is out of date. Version {CliPalette.Success}{nugetVersion}{Color.Default} is available!
+				Your version {CliPalette.Warning}{appVersion}{Color.Default} is out of date. Version {CliPalette.Success}{nugetVersion}{Color.Default} is available!
 
 				Update from:
 				NUGET  -> {CliPalette.Accent}dotnet tool update seek{Color.Default}
