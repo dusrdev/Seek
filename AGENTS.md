@@ -137,7 +137,7 @@
 - `src/Seek.Cli/Seek.Cli.csproj` is the source of package metadata for the tool package.
 - `src/Seek.Cli/Seek.Cli.csproj` `<PackageReleaseNotes>` should summarize the current release in a short, NuGet-friendly form that stays aligned with `CHANGELOG.md`.
 - The package is packed as a .NET tool via `PackAsTool=true`.
-- The CLI package pins `.NET 10.0.0` via `RuntimeFrameworkVersion`; `src/Seek.Core/Seek.Core.csproj` does the same.
+- The CLI and core projects pin `.NET 11.0.0` via `RuntimeFrameworkVersion`.
 - AOT compatibility is enforced in project metadata via `IsAotCompatible` and `VerifyReferenceAotCompatibility`.
 - Optional strong-name signing for the CLI assembly is enabled by passing `StrongNameKeyPath` at build or pack time.
 - Package identity is `Seek`.
