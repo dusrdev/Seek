@@ -20,7 +20,6 @@
     <DebuggerSupport>false</DebuggerSupport>
     <DeterministicBuild>true</DeterministicBuild>
     <EventSourceSupport>false</EventSourceSupport>
-    <GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StackTraceSupport>false</StackTraceSupport>
     <Version>1.2.3</Version>
