@@ -15,13 +15,13 @@ internal static class UpdateSources {
 	private static readonly SearchValues<char> NumericVersionCharacters = SearchValues.Create("0123456789.");
 
 	internal static async Task<(Version? Version, string? Error)> LookupVersionAsync(
-		bool upstreamOnly, CancellationToken cancellationToken) {
+		bool upstreamOnly, HttpMessageHandler? handler, CancellationToken cancellationToken) {
 		const string nugetIndex = "https://api.nuget.org/v3-flatcontainer/seek/index.json";
 		const string githubRelease = "https://api.github.com/repos/dusrdev/Seek/releases/latest";
 		var source = upstreamOnly ? "GitHub" : "NuGet.org";
 
 		try {
-			using var client = new HttpClient();
+			using var client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
 			if (upstreamOnly) {
 				client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Seek", "1.0"));
 				client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));

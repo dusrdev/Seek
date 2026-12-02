@@ -17,8 +17,11 @@ internal enum SeekInstallKind {
 	WinGet
 }
 
+internal readonly record struct WinGetRegistration(string Scope, string? PackageId, string? SourceId, string? Version, string? TargetPath);
+
 internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? PayloadPath, string? UpdateTarget) {
 	internal const string WinGetPackageId = "dusrdev.Seek";
+	private const string WinGetSourceId = "Microsoft.Winget.Source_8wekyb3d8bbwe";
 	private const string PackageId = "seek";
 	private const string ToolSettingsFileName = "DotnetToolSettings.xml";
 	private static StringComparison PathComparison => OperatingSystem.IsWindows()
@@ -28,6 +31,17 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 	internal static SeekInstallation Detect(Version version) {
 		var managedPayload = GetManagedPayload();
 		var launchPath = managedPayload ?? Environment.ProcessPath;
+		var isManaged = managedPayload is not null;
+		var winGet = !isManaged && OperatingSystem.IsWindows() ? ReadWinGetRegistrations() : null;
+		var rootSetting = Environment.GetEnvironmentVariable("DOTNET_TOOLS_ALLOW_MANIFEST_IN_ROOT");
+		var allowRootManifest = string.IsNullOrWhiteSpace(rootSetting)
+			? !OperatingSystem.IsWindows()
+			: rootSetting is "1" || rootSetting.Equals("true", StringComparison.OrdinalIgnoreCase);
+		return Detect(launchPath, version, isManaged, GetDotNetHome(), null, allowRootManifest, winGet);
+	}
+
+	internal static SeekInstallation Detect(string? launchPath, Version version, bool isManaged, string? dotNetHome,
+		string? workingDirectory, bool allowRootManifest, IEnumerable<WinGetRegistration>? winGetRegistrations) {
 		var unknown = new SeekInstallation(SeekInstallKind.Unknown, launchPath, null);
 
 		try {
@@ -35,10 +49,11 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 			if (payload is null) return unknown;
 
 			unknown = unknown with { PayloadPath = payload };
-			var dotNetInstall = FindDotNetInstall(payload, version, managedPayload is not null);
-			var winGetScope = managedPayload is null && OperatingSystem.IsWindows()
-				? FindWinGetScope(payload, version)
-				: null;
+			var dotNetInstall = FindDotNetInstall(payload, version, isManaged, dotNetHome, workingDirectory, allowRootManifest);
+			if (isManaged || winGetRegistrations is null) return dotNetInstall ?? unknown;
+
+			var (winGetScope, conflict) = FindWinGetScope(payload, version, winGetRegistrations);
+			if (conflict) return unknown;
 			if (winGetScope is null) return dotNetInstall ?? unknown;
 
 			return dotNetInstall is null
@@ -56,7 +71,8 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 		return location.Length == 0 ? null : location;
 	}
 
-	private static SeekInstallation? FindDotNetInstall(string payload, Version version, bool isManaged) {
+	private static SeekInstallation? FindDotNetInstall(string payload, Version version, bool isManaged, string? dotNetHome,
+		string? workingDirectory, bool allowRootManifest) {
 		var payloadDirectory = new FileInfo(payload).Directory;
 		var toolsDirectory = payloadDirectory?.Parent?.Parent;
 		var packageVersion = toolsDirectory?.Parent;
@@ -82,14 +98,15 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 				return null;
 			}
 
-			var dotNetHome = GetDotNetHome();
 			var globalRoot = dotNetHome is null ? null : ResolveDirectory(Path.Combine(dotNetHome, ".dotnet", "tools"));
 			return toolRoot.FullName.Equals(globalRoot, PathComparison)
 				? new SeekInstallation(SeekInstallKind.DotNetGlobal, payload, null)
 				: new SeekInstallation(SeekInstallKind.DotNetToolPath, payload, toolRoot.FullName);
 		}
 
-		var manifest = LocalCacheMatchesPayload(payload, version, runner) ? FindLocalManifest(version) : null;
+		var manifest = dotNetHome is not null && LocalCacheMatchesPayload(dotNetHome, payload, version, runner)
+			? FindLocalManifest(workingDirectory ?? Environment.CurrentDirectory, version, allowRootManifest)
+			: null;
 		return manifest is null ? null : new SeekInstallation(SeekInstallKind.DotNetLocal, payload, manifest);
 	}
 
@@ -122,10 +139,7 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 		return false;
 	}
 
-	private static bool LocalCacheMatchesPayload(string payload, Version version, string runner) {
-		var dotNetHome = GetDotNetHome();
-		if (dotNetHome is null) return false;
-
+	private static bool LocalCacheMatchesPayload(string dotNetHome, string payload, Version version, string runner) {
 		var cachePath = Path.Combine(dotNetHome, ".dotnet", "toolResolverCache", "1", PackageId);
 		if (!File.Exists(cachePath)) return false;
 
@@ -143,14 +157,10 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 		return false;
 	}
 
-	private static string? FindLocalManifest(Version version) {
+	private static string? FindLocalManifest(string workingDirectory, Version version, bool allowRoot) {
 		const string manifestName = "dotnet-tools.json";
-		var rootSetting = Environment.GetEnvironmentVariable("DOTNET_TOOLS_ALLOW_MANIFEST_IN_ROOT");
-		var allowRoot = string.IsNullOrWhiteSpace(rootSetting)
-			? !OperatingSystem.IsWindows()
-			: rootSetting is "1" || rootSetting.Equals("true", StringComparison.OrdinalIgnoreCase);
 
-		for (var directory = new DirectoryInfo(Environment.CurrentDirectory); directory is not null; directory = directory.Parent) {
+		for (var directory = new DirectoryInfo(workingDirectory); directory is not null; directory = directory.Parent) {
 			if (directory.Parent is null && !allowRoot) break;
 
 			string[] paths = [
@@ -206,28 +216,33 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 	}
 
 	[SupportedOSPlatform("windows")]
-	private static string? FindWinGetScope(string payload, Version version) {
-		const string sourceId = "Microsoft.Winget.Source_8wekyb3d8bbwe";
-		const string registration = $@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{WinGetPackageId}_{sourceId}";
-		string? matchedScope = null;
+	private static IEnumerable<WinGetRegistration> ReadWinGetRegistrations() {
+		const string registration = $@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{WinGetPackageId}_{WinGetSourceId}";
 		foreach (var hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine }) {
 			foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 }) {
 				using var baseKey = RegistryKey.OpenBaseKey(hive, view);
 				using var key = baseKey.OpenSubKey(registration);
-				if (key is null
-					|| !string.Equals(key.GetValue("WinGetPackageIdentifier") as string, WinGetPackageId, StringComparison.OrdinalIgnoreCase)
-					|| !string.Equals(key.GetValue("WinGetSourceIdentifier") as string, sourceId, StringComparison.OrdinalIgnoreCase)
-					|| !MatchesVersion(key.GetValue("DisplayVersion") as string, version)
-					|| !payload.Equals(ResolveFile(key.GetValue("TargetFullPath") as string), PathComparison)) continue;
-
-				var scope = hive == RegistryHive.CurrentUser ? "user" : "machine";
-				if (matchedScope is not null && matchedScope != scope) return null;
-
-				matchedScope = scope;
+				if (key is null) continue;
+				yield return new WinGetRegistration(hive == RegistryHive.CurrentUser ? "user" : "machine",
+					key.GetValue("WinGetPackageIdentifier") as string, key.GetValue("WinGetSourceIdentifier") as string,
+					key.GetValue("DisplayVersion") as string, key.GetValue("TargetFullPath") as string);
 			}
 		}
+	}
 
-		return matchedScope;
+	private static (string? Scope, bool Conflict) FindWinGetScope(string payload, Version version, IEnumerable<WinGetRegistration> registrations) {
+		string? matchedScope = null;
+		foreach (var registration in registrations) {
+			if (!string.Equals(registration.PackageId, WinGetPackageId, StringComparison.OrdinalIgnoreCase)
+				|| !string.Equals(registration.SourceId, WinGetSourceId, StringComparison.OrdinalIgnoreCase)
+				|| !MatchesVersion(registration.Version, version)
+				|| !payload.Equals(ResolveFile(registration.TargetPath), PathComparison)) continue;
+
+			if (matchedScope is not null && matchedScope != registration.Scope) return (null, true);
+			matchedScope = registration.Scope;
+		}
+
+		return (matchedScope, false);
 	}
 
 	private static string? GetDotNetHome() {

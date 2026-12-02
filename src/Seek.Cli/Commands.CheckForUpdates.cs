@@ -13,30 +13,39 @@ internal static partial class Commands {
 	/// Check whether a new version is available.
 	/// </summary>
 	/// <param name="cancellationToken"></param>
-	public static async Task<int> CheckForUpdatesAsync(CancellationToken cancellationToken = default) {
+	public static Task<int> CheckForUpdatesAsync(CancellationToken cancellationToken = default) =>
+		RunUpdateCheckAsync(ConsoleApp.EffectiveVersion, SeekInstallation.Detect, UpdateSources.QueryWinGetAsync,
+			null, TimeSpan.FromSeconds(30), cancellationToken);
+
+	internal static async Task<int> RunUpdateCheckAsync(
+		string appVersion,
+		Func<Version, SeekInstallation> detectInstallation,
+		Func<string, CancellationToken, Task<WinGetQueryResult>> queryWinGet,
+		HttpMessageHandler? httpHandler,
+		TimeSpan requestTimeout,
+		CancellationToken cancellationToken) {
 		if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
 
-		var appVersion = ConsoleApp.EffectiveVersion;
 		if (!UpdateSources.TryParseVersion(appVersion, out var currentVersion)) {
 			return WriteUpdateCheckFailure("Seek reported an invalid installed version.");
 		}
 
-		SeekInstallation installation = SeekInstallation.Detect(currentVersion);
+		SeekInstallation installation = detectInstallation(currentVersion);
 		if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
 
 		WriteInstalledVersion(installation, appVersion);
 		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-		timeout.CancelAfter(TimeSpan.FromSeconds(30));
+		timeout.CancelAfter(requestTimeout);
 
 		try {
 			if (installation.Kind == SeekInstallKind.WinGet) {
-				var result = await UpdateSources.QueryWinGetAsync(installation.UpdateTarget!, timeout.Token).ConfigureAwait(false);
+				var result = await queryWinGet(installation.UpdateTarget!, timeout.Token).ConfigureAwait(false);
 				if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
 				return WriteWinGetResult(installation.UpdateTarget!, result);
 			}
 
 			bool upstreamOnly = installation.Kind == SeekInstallKind.Unknown;
-			var (version, error) = await UpdateSources.LookupVersionAsync(upstreamOnly, timeout.Token).ConfigureAwait(false);
+			var (version, error) = await UpdateSources.LookupVersionAsync(upstreamOnly, httpHandler, timeout.Token).ConfigureAwait(false);
 			if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
 			if (version is null) return WriteUpdateCheckFailure(error!);
 
