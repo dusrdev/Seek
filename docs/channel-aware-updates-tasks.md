@@ -20,10 +20,10 @@ Use the [feature spec](channel-aware-updates-spec.md) for the CLI contract and a
 
 ## 2. Implement detection and update reporting
 
-- [ ] Add an internal install detector in `src/Seek.Cli`. Return the running payload path, the matched installer, and the scope or path needed for that installer’s command. Use unknown for unverified or conflicting evidence.
-- [ ] Update [`Commands.CheckForUpdates.cs`](../src/Seek.Cli/Commands.CheckForUpdates.cs) to route through one availability source per outcome. Reuse the NuGet request, add the GitHub fallback for unknown installs, and run the scoped WinGet read-only query only for verified WinGet installations.
-- [ ] Replace the update command’s explicit throws with outcome checks. Handle expected framework and client exceptions where they occur. Keep HTTP and process work bounded and cancellable, distinguish caller cancellation from timeouts, and return the specified `int` from the handler.
-- [ ] Follow the existing `check-for-updates` formatting with PrettyConsole and `CliPalette`. Keep the concise status sentence, inline version highlights, and separate update guidance. Use the output pipes specified in the spec. Capture WinGet output and display its result or error details through the same formatting path. Keep process arguments separate from shell command text, and handle spaces and metacharacters in displayed tool paths.
+- [x] Add an internal install detector in `src/Seek.Cli`. Return the running payload path, the matched installer, and the scope or path needed for that installer’s command. Use unknown for unverified or conflicting evidence.
+- [x] Update [`Commands.CheckForUpdates.cs`](../src/Seek.Cli/Commands.CheckForUpdates.cs) to route through one availability source per outcome. Reuse the NuGet request, add the GitHub fallback for unknown installs, and run the scoped WinGet read-only query only for verified WinGet installations.
+- [x] Replace the update command’s explicit throws with outcome checks. Handle expected framework and client exceptions where they occur. Keep HTTP and process work bounded and cancellable, distinguish caller cancellation from timeouts, and return the specified `int` from the handler.
+- [x] Follow the existing `check-for-updates` formatting with PrettyConsole and `CliPalette`. Keep the concise status sentence, inline version highlights, and separate update guidance. Use the output pipes specified in the spec. Capture WinGet output and display its result or error details through the same formatting path. Keep process arguments separate from shell command text, and handle spaces and metacharacters in displayed tool paths.
 
 ## 3. Verify CLI behavior
 
