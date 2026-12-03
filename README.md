@@ -154,6 +154,18 @@ Other useful options:
 - `--system` to include system files and directories
 - `-a, --all` to include both, equivalent to `--hidden --system`
 
+### Search for a command name
+
+Seek treats `delete`, `check-for-updates`, and `install-skill` as commands when they’re the first argument. To search for paths containing one of those names, put a search option such as `--plain` before the query.
+
+```bash
+seek --plain delete
+seek --plain check-for-updates
+seek --plain install-skill
+```
+
+Quoting the query, as in `seek "delete"`, still invokes the command.
+
 ## Build From Source
 
 ```bash
