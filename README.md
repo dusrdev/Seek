@@ -21,9 +21,9 @@ A real-world full-path regex benchmark for mp4 paths under the root directory sh
 
 ## Tech Stack
 
-- C# on .NET 10
+- C# on .NET 11
 - Console UI by [PrettyConsole](https://github.com/dusrdev/PrettyConsole/)
-- CLI and argument parsing by [ConsoleAppFramework](https://github.com/Cysharp/ConsoleAppFramework)
+- CLI and argument parsing use a private fork of ConsoleAppFramework with custom features and fixes. [Upstream project](https://github.com/Cysharp/ConsoleAppFramework)
 
 ## Install
 
@@ -32,6 +32,11 @@ A real-world full-path regex benchmark for mp4 paths under the root directory sh
 - NuGet: `dotnet tool install Seek --global`
 
 On supported runtimes, NuGet resolves Seek's native AOT package for the current machine automatically. A framework-dependent `Seek.any` fallback package is also published for unsupported or generic environments.
+
+### Upgrading to Seek 2.0
+
+- In search and delete commands, replace `-h` with `--hidden` and `-s` with `--system`. `-h` now opens help, and unknown options produce an error.
+- Install the .NET 11 runtime if you use the framework-dependent `Seek.any` tool package.
 
 ### Check for updates
 

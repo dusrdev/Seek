@@ -16,6 +16,8 @@ Run `seek install-skill` to install the copy bundled with Seek for your user acc
 
 Run `seek check-for-updates` when asked to check the running copy of Seek. Follow the update guidance for the detected .NET tool or WinGet install. If Seek reports an unknown install method, use the displayed path to identify the copy and treat the GitHub release information as a reference.
 
+When updating a 1.x command for Seek 2.0, replace `-h` with `--hidden` and `-s` with `--system`. `-h` now opens help.
+
 ## Core Commands
 
 - Basic path search:

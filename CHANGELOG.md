@@ -1,12 +1,18 @@
 # Changelog
 
-## 1.2.3
+## 2.0.0
 
-- General dependency and runtime update should improve perf
-- Use `-a` or `--all` to include both hidden and system entries in search and delete.
-- Replace `-h` with `--hidden` and `-s` with `--system` in existing commands. `-h` now opens help.
+### Upgrading from 1.x
+
+- In search and delete commands, replace `-h` with `--hidden` and `-s` with `--system`. `-h` now opens help.
+- Unknown options now produce an error. Check scripts for obsolete flags and typos.
+- Seek now targets .NET 11. Install the .NET 11 runtime if you use the framework-dependent `Seek.any` tool package.
+
+### New features
+
+- `seek check-for-updates` identifies the copy you ran and shows update guidance for its .NET tool or WinGet install scope. If the install method is unknown, it shows the running path and reports GitHub release information.
 - Run `seek install-skill` to install or replace the bundled search skill for your user account on Windows, macOS, or Linux.
-- `seek check-for-updates` now checks the copy you ran. It provides update guidance for the detected .NET tool or WinGet install scope. When the install method is unknown, it shows the running path and reports GitHub release information.
+- Use `-a` or `--all` to include both hidden and system entries in search and delete.
 
 ## 1.2.1
 

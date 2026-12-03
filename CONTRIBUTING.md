@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- .NET SDK `10.0.x`
+- .NET SDK `11.0.x`
 
 ## Build and test
 
