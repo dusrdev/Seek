@@ -59,4 +59,6 @@ NativeAOT smoke tests and the CLI tests passed on hosted Linux x86-64 and ARM64.
 
 ## 5. Bump the version after feature verification
 
-- [ ] Once the feature passes verification, set `<Version>` to `2.1.0` in [`Seek.Cli.csproj`](../src/Seek.Cli/Seek.Cli.csproj) and replace the 2.0.0 `<PackageReleaseNotes>` with a short 2.1.0 summary for NuGet users. Confirm the project version matches `seek --version`, the package version, and the `## 2.1.0` changelog section used by the release workflow.
+- [x] Once the feature passes verification, set `<Version>` to `2.1.0` in [`Seek.Cli.csproj`](../src/Seek.Cli/Seek.Cli.csproj) and replace the 2.0.0 `<PackageReleaseNotes>` with a short 2.1.0 summary for NuGet users. Confirm the project version matches `seek --version`, the package version, and the `## 2.1.0` changelog section used by the release workflow.
+
+The locally packed `Seek`, `Seek.any`, and `Seek.osx-arm64` manifests all have version `2.1.0` and the new release notes. Seek installed from the local feed into a temporary tool directory and reported `2.1.0` with `--version`.
