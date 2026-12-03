@@ -29,9 +29,12 @@ Run `seek --licenses` to read the bundled ConsoleAppFramework and PrettyConsole 
 
 ## Install
 
+- Homebrew on macOS and Linux with `brew install dusrdev/tap/seek`
 - winget: `winget install dusrdev.Seek`
 - GitHub: [latest release binaries](https://github.com/dusrdev/Seek/releases/latest)
 - NuGet: `dotnet tool install Seek --global`
+
+The Homebrew formula supports ARM64 and x86-64 on macOS 14 Sonoma or later and Linux with glibc 2.34 or later. [Seek Homebrew tap](https://github.com/dusrdev/homebrew-tap)
 
 On supported runtimes, NuGet resolves Seek's native AOT package for the current machine automatically. A framework-dependent `Seek.any` fallback package is also published for unsupported or generic environments.
 
@@ -47,6 +50,8 @@ seek check-for-updates
 ```
 
 Seek checks the copy you ran. For .NET tools, it checks NuGet.org and prints the update command for the detected global, local, or custom-path install when a newer version is published. For WinGet installs, it shows the upgrade status reported by WinGet for the detected user or machine scope.
+
+For Homebrew installs, Seek uses the local tap metadata and reports available upgrades, pins, or a newer installed keg. Run `brew update` to refresh that metadata, then run `seek check-for-updates` again. When an upgrade is available, use `brew upgrade dusrdev/tap/seek` or the specific Homebrew executable shown by Seek.
 
 If Seek cannot identify the install method, it shows the path to the running copy and reports whether GitHub has a newer release. Use your original install method to update that copy. The check itself makes no changes to your installation.
 

@@ -53,10 +53,10 @@ NativeAOT smoke tests and the CLI tests passed on hosted Linux x86-64 and ARM64.
 
 ## 4. Update Seek’s documentation
 
-- [ ] Confirm the README, changelog, and bundled skill updates with the user as described in [`AGENTS.md`](../AGENTS.md).
-- [ ] Add Homebrew installation and supported platforms to [`README.md`](../README.md). Explain the Homebrew update route and that `seek check-for-updates` reports local metadata without refreshing it. Add configuration and recovery instructions to [`CONTRIBUTING.md`](../CONTRIBUTING.md).
-- [ ] Review [`CHANGELOG.md`](../CHANGELOG.md), the `<PackageReleaseNotes>` in [`Seek.Cli.csproj`](../src/Seek.Cli/Seek.Cli.csproj), and the [bundled skill](../.agents/skills/seek-file-search/SKILL.md) together. Record new CLI behavior in the `## 2.1.0` changelog section, preserve the released 2.0.0 notes, and keep NuGet notes focused on NuGet users.
+- [x] Confirm the README, changelog, and bundled skill updates with the user as described in [`AGENTS.md`](../AGENTS.md).
+- [x] Add Homebrew installation and supported platforms to [`README.md`](../README.md). Explain the Homebrew update route and that `seek check-for-updates` reports local metadata without refreshing it. Add configuration and recovery instructions to [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+- [x] Review [`CHANGELOG.md`](../CHANGELOG.md), the `<PackageReleaseNotes>` in [`Seek.Cli.csproj`](../src/Seek.Cli/Seek.Cli.csproj), and the [bundled skill](../.agents/skills/seek-file-search/SKILL.md) together. Record new CLI behavior in the `## 2.1.0` changelog section, preserve the released 2.0.0 notes, and keep NuGet notes focused on NuGet users.
 
 ## 5. Bump the version after feature verification
 
-- [ ] Once the feature passes verification, set `<Version>` to `2.1.0` in [`Seek.Cli.csproj`](../src/Seek.Cli/Seek.Cli.csproj). Confirm it matches `seek --version`, the package version, and the `## 2.1.0` changelog section used by the release workflow.
+- [ ] Once the feature passes verification, set `<Version>` to `2.1.0` in [`Seek.Cli.csproj`](../src/Seek.Cli/Seek.Cli.csproj) and replace the 2.0.0 `<PackageReleaseNotes>` with a short 2.1.0 summary for NuGet users. Confirm the project version matches `seek --version`, the package version, and the `## 2.1.0` changelog section used by the release workflow.
