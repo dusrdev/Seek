@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0
+
+### Upgrading from 1.x
+
+- In search and delete commands, replace `-h` with `--hidden` and `-s` with `--system`. `-h` now opens help.
+- Unknown options now produce an error. Check scripts for obsolete flags and typos.
+- Seek now targets .NET 11. Install the .NET 11 runtime if you use the framework-dependent `Seek.any` tool package.
+
+### New features
+
+- `seek check-for-updates` identifies the copy you ran and shows update guidance for its .NET tool or WinGet install scope. If the install method is unknown, it shows the running path and reports GitHub release information.
+- Run `seek install-skill` to install or replace the bundled search skill for your user account on Windows, macOS, or Linux.
+- Use `-a` or `--all` to include both hidden and system entries in search and delete.
+- Run `seek --licenses` to read the bundled ConsoleAppFramework and PrettyConsole licenses offline.
+
 ## 1.2.1
 
 - Refreshed Seek's CLI framework integration and console dependency stack without changing the command surface or output contracts.

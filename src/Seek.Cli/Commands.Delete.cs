@@ -18,16 +18,7 @@ internal static partial class Commands {
 		bool noProgress,
 		bool apply,
 		CancellationToken cancellationToken = default) {
-		var search = CreateFileSystemSearch(
-			@params.Query,
-			@params.Regex,
-			@params.CaseSensitive,
-			@params.Hidden,
-			@params.System,
-			@params.Files,
-			@params.Directories,
-			@params.Root,
-			cancellationToken);
+		var search = CreateFileSystemSearch(@params, cancellationToken);
 		List<SearchMatch> collapsedCandidates = await CollectDeleteCandidatesAsync(search.SearchAsync(), cancellationToken).ConfigureAwait(false);
 
 		if (collapsedCandidates.Count == 0) return 0;

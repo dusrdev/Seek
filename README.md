@@ -21,9 +21,11 @@ A real-world full-path regex benchmark for mp4 paths under the root directory sh
 
 ## Tech Stack
 
-- C# on .NET 10
+- C# on .NET 11
 - Console UI by [PrettyConsole](https://github.com/dusrdev/PrettyConsole/)
-- CLI and argument parsing by [ConsoleAppFramework](https://github.com/Cysharp/ConsoleAppFramework)
+- CLI and argument parsing use a private fork of ConsoleAppFramework with custom features and fixes. [Upstream project](https://github.com/Cysharp/ConsoleAppFramework)
+
+Run `seek --licenses` to read the bundled ConsoleAppFramework and PrettyConsole licenses offline.
 
 ## Install
 
@@ -33,21 +35,32 @@ A real-world full-path regex benchmark for mp4 paths under the root directory sh
 
 On supported runtimes, NuGet resolves Seek's native AOT package for the current machine automatically. A framework-dependent `Seek.any` fallback package is also published for unsupported or generic environments.
 
-## Agent Skill
+### Upgrading to Seek 2.0
 
-This repo includes a reusable agent skill for path search with `seek`:
+- In search and delete commands, replace `-h` with `--hidden` and `-s` with `--system`. `-h` now opens help, and unknown options produce an error.
+- Install the .NET 11 runtime if you use the framework-dependent `Seek.any` tool package.
 
-- Skill path: `.agents/skills/seek-file-search`
-
-The bundled metadata is directly usable by Codex and other agents that understand the same skill layout. For agents that use a different schema, the skill content can still be copied and adapted.
-
-To install it into a global skills folder, copy that directory into your agent skills directory, for example:
+### Check for updates
 
 ```bash
-cp -R .agents/skills/seek-file-search ~/.agents/skills/seek-file-search
+seek check-for-updates
 ```
 
-The skill guides agents to prefer `seek` for filesystem path lookup instead of `find`, `fd`, or `ls | grep`, and to use `rg` only for file-content search. Cursor, Claude, and other agents with different skill formats will require user-side customization for now.
+Seek checks the copy you ran. For .NET tools, it checks NuGet.org and prints the update command for the detected global, local, or custom-path install when a newer version is published. For WinGet installs, it shows the upgrade status reported by WinGet for the detected user or machine scope.
+
+If Seek cannot identify the install method, it shows the path to the running copy and reports whether GitHub has a newer release. Use your original install method to update that copy. The check itself makes no changes to your installation.
+
+## Agent Skill
+
+Install the bundled Seek skill for the current user on Windows, macOS, or Linux.
+
+```text
+seek install-skill
+```
+
+The command works offline and prints its destination under your home directory at `.agents/skills/seek-file-search`. Each run replaces `SKILL.md` and `agents/openai.yaml` with the copies bundled in the Seek executable you ran. This replaces local edits to those two files and leaves other files in the skill directory alone.
+
+The skill guides agents to use `seek` for path lookup and `rg` for file-content search. Its source is in [`.agents/skills/seek-file-search`](.agents/skills/seek-file-search). Agents that use a different skills location or format may require manual setup.
 
 ## Usage
 
@@ -121,7 +134,7 @@ seek delete report --apply
 seek delete ".*\\.tmp$" --regex --apply
 ```
 
-`seek delete` uses the same search-selection options as the default search command: `--regex`, `--case-sensitive`, `--hidden`, `--system`, `--files`, `--directories`, and `--root`.
+`seek delete` uses the same search-selection options as the default search command: `--regex`, `--case-sensitive`, `--hidden`, `--system`, `--all`, `--files`, `--directories`, and `--root`.
 
 Without `--apply`, `seek delete` prints the final candidate list and a `No changes were made...` hint. With `--apply`, it deletes each candidate sequentially and prints an `OK` or `FAIL` status line for each path.
 
@@ -137,8 +150,21 @@ Other useful options:
 - `--null` for NUL-terminated absolute paths that are safe to pipe into tools like `xargs -0`
 - `seek delete ... --apply` for built-in deletion after preview
 - `seek delete ... --apply --no-progress` for durable status lines without the live progress bar
-- `-h, --hidden` to include hidden files
-- `-s, --system` to include system files
+- `--hidden` to include hidden files and directories
+- `--system` to include system files and directories
+- `-a, --all` to include both, equivalent to `--hidden --system`
+
+### Search for a command name
+
+Seek treats `delete`, `check-for-updates`, and `install-skill` as commands when they’re the first argument. To search for paths containing one of those names, put a search option such as `--plain` before the query.
+
+```bash
+seek --plain delete
+seek --plain check-for-updates
+seek --plain install-skill
+```
+
+Quoting the query, as in `seek "delete"`, still invokes the command.
 
 ## Build From Source
 

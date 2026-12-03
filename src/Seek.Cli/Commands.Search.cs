@@ -8,9 +8,9 @@ namespace Seek.Cli;
 
 internal static partial class Commands {
 	/// <summary>
-	/// Seek is a fast filesystem searcher made by David Shnayder (@dusrdev).
-	///
-	/// Search the filesystem for a query
+	/// <para>Seek is a fast filesystem searcher made by David Shnayder (@dusrdev).</para>
+	/// <para/>
+	/// <para>Search the filesystem for a query</para>
 	/// </summary>
 	/// <param name="plain">-p, Disable matching section highlight</param>
 	/// <param name="absolute">Emit absolute paths instead of paths relative to the selected root</param>
@@ -23,16 +23,7 @@ internal static partial class Commands {
 		bool absolute,
 		bool @null,
 		CancellationToken cancellationToken = default) {
-		var search = CreateFileSystemSearch(
-			@params.Query,
-			@params.Regex,
-			@params.CaseSensitive,
-			@params.Hidden,
-			@params.System,
-			@params.Files,
-			@params.Directories,
-			@params.Root,
-			cancellationToken);
+		var search = CreateFileSystemSearch(@params, cancellationToken);
 
 		Action<SearchMatch, bool> outputHandler = (@null, plain) switch {
 			(true, _) => WritePlainNullTerminated,

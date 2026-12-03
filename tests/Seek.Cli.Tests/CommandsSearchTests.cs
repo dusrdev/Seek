@@ -26,6 +26,33 @@ public sealed class CommandsSearchTests {
 
     [Test]
     [NotInParallel("ConsoleContext")]
+    public async Task SearchAsync_AllFlag_IncludesHiddenAndSystemEntries(CancellationToken cancellationToken) {
+        using var sandbox = Sandbox.Create();
+        var hiddenFile = Path.Combine(sandbox.RootPath, ".alpha.log");
+        await File.WriteAllTextAsync(hiddenFile, "alpha", cancellationToken);
+
+        List<string> expected = [".alpha.log"];
+        if (OperatingSystem.IsWindows()) {
+            File.SetAttributes(hiddenFile, FileAttributes.Hidden);
+            var systemFile = Path.Combine(sandbox.RootPath, "alpha.sys");
+            await File.WriteAllTextAsync(systemFile, "alpha", cancellationToken);
+            File.SetAttributes(systemFile, FileAttributes.System);
+            expected.Add("alpha.sys");
+        }
+
+        var (exitCode, stdout) = await InvokeSearchAsync(
+            query: "alpha",
+            root: sandbox.RootPath,
+            noHighlight: true,
+            all: true,
+            cancellationToken: cancellationToken);
+
+        await Assert.That(exitCode).IsEqualTo(0);
+        await AssertSamePaths(SplitNewlineRecords(stdout), expected);
+    }
+
+    [Test]
+    [NotInParallel("ConsoleContext")]
     public async Task SearchAsync_NoHighlight_WritesPlainPathsWithoutEscapeSequences(CancellationToken cancellationToken) {
         using var sandbox = Sandbox.Create();
         var filePath = Path.Combine(sandbox.RootPath, "alpha.log");
@@ -319,6 +346,7 @@ public sealed class CommandsSearchTests {
         bool files = false,
         bool directories = false,
         bool absolute = false,
+        bool all = false,
         CancellationToken cancellationToken = default) {
         var output = new StringWriter();
         var originalOut = ConsoleContext.Out;
@@ -333,6 +361,7 @@ public sealed class CommandsSearchTests {
                     CaseSensitive: false,
                     Hidden: false,
                     System: false,
+                    All: all,
                     Files: files,
                     Directories: directories,
                     Root: root),

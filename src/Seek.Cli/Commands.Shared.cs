@@ -4,22 +4,15 @@ namespace Seek.Cli;
 
 internal static partial class Commands {
 	private static FileSystemSearch CreateFileSystemSearch(
-		string query,
-		bool regex,
-		bool caseSensitive,
-		bool hidden,
-		bool system,
-		bool files,
-		bool directories,
-		string root,
+		SearchParameters parameters,
 		CancellationToken cancellationToken) {
 		return new FileSystemSearch(new SearchOptions {
-			Query = query,
-			Root = root,
-			Regex = regex,
-			CaseSensitive = caseSensitive,
-			AttributesToSkip = GetAttributesToSkip(hidden, system),
-			SearchType = GetSearchType(files, directories)
+			Query = parameters.Query,
+			Root = parameters.Root,
+			Regex = parameters.Regex,
+			CaseSensitive = parameters.CaseSensitive,
+			AttributesToSkip = GetAttributesToSkip(parameters.Hidden || parameters.All, parameters.System || parameters.All),
+			SearchType = GetSearchType(parameters.Files, parameters.Directories)
 		}, cancellationToken);
 	}
 

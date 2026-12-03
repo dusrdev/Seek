@@ -2,8 +2,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>Seek</AssemblyName>
-    <TargetFramework>net10.0</TargetFramework>
-    <RuntimeFrameworkVersion>10.0.0</RuntimeFrameworkVersion>
+    <TargetFramework>net11.0</TargetFramework>
+    <RuntimeFrameworkVersion>11.0.0</RuntimeFrameworkVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TrimMode>full</TrimMode>
@@ -12,6 +12,7 @@
     <AnalysisMode>All</AnalysisMode>
     <PublishReadyToRun>true</PublishReadyToRun>
     <PublishAot>true</PublishAot>
+    <Features>runtime-async=on</Features>
     <PublishTrimmed>true</PublishTrimmed>
     <IsAotCompatible>true</IsAotCompatible>
     <AotCompatible>true</AotCompatible>
@@ -19,10 +20,9 @@
     <DebuggerSupport>false</DebuggerSupport>
     <DeterministicBuild>true</DeterministicBuild>
     <EventSourceSupport>false</EventSourceSupport>
-    <GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StackTraceSupport>false</StackTraceSupport>
-    <Version>1.2.1</Version>
+    <Version>2.0.0</Version>
     <StripSymbols>true</StripSymbols>
     <RepositoryUrl>https://github.com/dusrdev/Seek</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -49,8 +49,13 @@
 
   <PropertyGroup>
     <PackageReleaseNotes>
-      - Maintenance release for the CLI framework and console stack.
-      - No intentional CLI flag or output-contract changes.
+      - Replace -h with --hidden and -s with --system. -h now opens help.
+      - Unknown CLI options now produce an error.
+      - The framework-dependent Seek.any tool package requires the .NET 11 runtime.
+      - seek check-for-updates gives NuGet update guidance for global, local, and custom-path tool installs.
+      - Run seek install-skill to install or replace the bundled agent skill.
+      - Use -a or --all to include hidden and system entries.
+      - Run seek --licenses to read the bundled ConsoleAppFramework and PrettyConsole licenses.
     </PackageReleaseNotes>
   </PropertyGroup>
 
@@ -73,13 +78,15 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="..\..\assets\seek-icon.png" Pack="true" PackagePath="seek-icon.png" />
     <Analyzer Include="assets/ConsoleAppFramework.dll"/>
-    <PackageReference Include="PrettyConsole" Version="6.0.1" />
+    <PackageReference Include="PrettyConsole" Version="6.0.2" />
   </ItemGroup>
 
   <PropertyGroup>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
+
+  <Import Project="BundledContent.targets" />
 
   <Target Name="ExcludeAotSymbolsFromToolPackages" AfterTargets="PackTool" Condition="'$(PackAsTool)' == 'true' and '$(PublishAot)' == 'true'">
     <ItemGroup>
