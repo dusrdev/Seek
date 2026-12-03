@@ -4,9 +4,30 @@ Use the [feature spec](homebrew-release-spec.md) for the release and CLI contrac
 
 ## 1. Verify Homebrew installation and update behavior
 
-- [ ] On macOS and GitHub-hosted Linux, install `dusrdev/tap/seek` and record the Homebrew version, executable path, Cellar path, resolved Seek path, and receipt fields that prove the owning tap and keg. Verify the usual linked command, `opt` link, and direct keg executable. Cover non-default prefixes when available. Use remote CI for Linux tests. Get the user’s explicit confirmation before any VM-related action on their Mac.
-- [ ] Capture machine-readable responses and exit codes for current and outdated formulas, a pin, two installed kegs, a missing formula, and a failed query. Use disposable fixtures or a test tap to exercise version lag without publishing a production update. Confirm which query reports actionable upgrades without refreshing the tap.
-- [ ] Record which paths and metadata are required for reliable ownership and what to report if a different `brew` is first on `PATH` or if the managing executable is missing.
+- [x] On macOS and GitHub-hosted Linux, install `dusrdev/tap/seek` and record the Homebrew version, executable path, Cellar path, resolved Seek path, and receipt fields that prove the owning tap and keg. Verify the usual linked command, `opt` link, and direct keg executable. Cover non-default prefixes when available. Use remote CI for Linux tests. Get the user’s explicit confirmation before any VM-related action on their Mac.
+- [x] Capture machine-readable responses and exit codes for current and outdated formulas, a pin, two installed kegs, a missing formula, and a failed query. Use disposable fixtures or a test tap to exercise version lag without publishing a production update. Confirm which query reports actionable upgrades without refreshing the tap.
+- [x] Record which paths and metadata are required for reliable ownership and what to report if a different `brew` is first on `PATH` or if the managing executable is missing.
+
+### Verification results
+
+- Apple Silicon macOS used Homebrew `7.0.19-20-gd717190` at `/opt/homebrew/bin/brew` with Cellar `/opt/homebrew/Cellar`. The existing tap installation was originally installed with `7.0.19-4-g067f2dc`. Linux x86-64 and ARM64 installed with Homebrew `7.0.19` at `/home/linuxbrew/.linuxbrew/bin/brew` with Cellar `/home/linuxbrew/.linuxbrew/Cellar`. The prefix `bin/seek` link, `opt/seek/bin/seek` link, and direct keg executable all resolved to `<cellar>/seek/2.0.0/bin/seek` and reported `2.0.0`. [Linux x86-64 probe](https://github.com/dusrdev/Seek/actions/runs/47112633132/job/144275144475) · [Linux ARM64 probe](https://github.com/dusrdev/Seek/actions/runs/47112633132/job/144275144960)
+- A second macOS Homebrew installation in a disposable prefix with spaces installed the same official formula and passed all three launch checks. The usual `brew` on `PATH` continued reporting `/opt/homebrew/Cellar`. The second prefix’s `bin/brew` reported its own Cellar and the correct formula and linked keg.
+- The keg’s sibling `INSTALL_RECEIPT.json` contains `source.tap` equal to `dusrdev/tap`, `source.spec` equal to `stable`, and `source.versions.stable` equal to the installed Seek version. `source.path` points to the tap’s `Formula/seek.rb`. The tap Git SHA is historical and need not match the current tap checkout. Check the exact payload and receipt, confirm the candidate `brew` reports the same Cellar, and verify the fully qualified formula and keg in `brew info` before reporting status.
+- On both Linux runners, disposable local formula edits exposed `2.0.1` and `2.0.2` using the original ZIP. These were package-metadata probes, with no Seek builds or tap commits for those test versions. The tap Git HEAD stayed fixed throughout the checks with `HOMEBREW_NO_AUTO_UPDATE=1`.
+
+| State | `brew info --formula --json=v2` | `brew outdated --formula --json=v2` |
+| --- | --- | --- |
+| Current version installed | `0`, `outdated: false` | `0`, empty `formulae` |
+| Newer formula in local metadata | `0`, `outdated: true`, `pinned: false` | `1`, entry with `current_version` and `installed_versions` |
+| Outdated and pinned | `0`, `outdated: true`, `pinned: true` | `1`, entry with `pinned: true` and `pinned_version` |
+| Two kegs and newest already installed | `0`, both in `installed`, latest in `linked_keg`, `outdated: false` | `0`, empty `formulae` |
+| Two kegs and a newer formula | `0`, both in `installed`, `outdated: true` | `1`, entry lists both older versions |
+| Formula revision increases at the same Seek version | `0`, `versions.stable: "2.0.0"`, `revision: 1`, `outdated: true` | `1`, `current_version: "2.0.0_1"` |
+| Missing formula or unreadable formula | `1`, no usable JSON | `1`, no usable JSON |
+
+Use the `info` result as the availability source. A pinned formula can be outdated without offering an actionable upgrade. With multiple kegs, match the exact running keg and use `linked_keg` to explain a newer installed copy when relevant. An older direct keg path will not change after upgrading the formula.
+
+Use the executable that verifies the resolved Cellar. If the first `brew` on `PATH` reports a different Cellar, test the candidate derived from the keg’s prefix and display that executable’s safely quoted path in upgrade instructions. If no executable can verify the Cellar, report unknown and omit Homebrew upgrade guidance. If the correct manager has already established ownership and the subsequent `info` query fails, report a failed check.
 
 ## 2. Add tap publishing to the release workflow
 
