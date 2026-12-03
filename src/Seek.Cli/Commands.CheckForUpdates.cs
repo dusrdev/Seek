@@ -15,12 +15,13 @@ internal static partial class Commands {
 	/// <param name="cancellationToken"></param>
 	public static Task<int> CheckForUpdatesAsync(CancellationToken cancellationToken = default) =>
 		RunUpdateCheckAsync(ConsoleApp.EffectiveVersion, SeekInstallation.Detect, UpdateSources.QueryWinGetAsync,
-			null, TimeSpan.FromSeconds(30), cancellationToken);
+			UpdateSources.QueryHomebrewAsync, null, TimeSpan.FromSeconds(30), cancellationToken);
 
 	internal static async Task<int> RunUpdateCheckAsync(
 		string appVersion,
 		Func<Version, SeekInstallation> detectInstallation,
-		Func<string, CancellationToken, Task<WinGetQueryResult>> queryWinGet,
+		Func<string, CancellationToken, Task<UpdateProcessResult>> queryWinGet,
+		Func<string, Version, CancellationToken, Task<HomebrewQueryResult?>> queryHomebrew,
 		HttpMessageHandler? httpHandler,
 		TimeSpan requestTimeout,
 		CancellationToken cancellationToken) {
@@ -33,14 +34,25 @@ internal static partial class Commands {
 		SeekInstallation installation = detectInstallation(currentVersion);
 		if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
 
-		WriteInstalledVersion(installation, appVersion);
 		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		timeout.CancelAfter(requestTimeout);
 
 		try {
+			if (installation.Kind == SeekInstallKind.Unknown && installation.PayloadPath is { } payload) {
+				var homebrew = await queryHomebrew(payload, currentVersion, timeout.Token).ConfigureAwait(false);
+				if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
+				if (timeout.IsCancellationRequested) return WriteUpdateCheckFailure("The update source did not respond in time.");
+				if (homebrew is { } result) {
+					WriteInstalledVersion(installation with { Kind = SeekInstallKind.Homebrew }, appVersion);
+					return WriteHomebrewResult(result);
+				}
+			}
+
+			WriteInstalledVersion(installation, appVersion);
 			if (installation.Kind == SeekInstallKind.WinGet) {
 				var result = await queryWinGet(installation.UpdateTarget!, timeout.Token).ConfigureAwait(false);
 				if (cancellationToken.IsCancellationRequested) return WriteUpdateCheckCanceled();
+				if (timeout.IsCancellationRequested) return WriteUpdateCheckFailure("The update source did not respond in time.");
 				return WriteWinGetResult(installation.UpdateTarget!, result);
 			}
 
@@ -83,6 +95,7 @@ internal static partial class Commands {
 			SeekInstallKind.DotNetToolPath => ".NET tool with a custom install path",
 			SeekInstallKind.DotNetLocal => ".NET local tool",
 			SeekInstallKind.WinGet => $"WinGet ({installation.UpdateTarget} scope)",
+			SeekInstallKind.Homebrew => "Homebrew",
 			_ => null
 		};
 
@@ -119,12 +132,12 @@ internal static partial class Commands {
 			? "'" + path.Replace("'", "''", StringComparison.Ordinal)
 				.Replace("‘", "‘‘", StringComparison.Ordinal)
 				.Replace("’", "’’", StringComparison.Ordinal) + "'"
-			: "'" + path.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
+			: QuoteUnixShellArgument(path);
 		var label = OperatingSystem.IsWindows() ? "Update in PowerShell with" : "Update with";
 		Console.WriteLineInterpolated($"{label} {CliPalette.Accent}{command} {quotedPath}{Color.Default}");
 	}
 
-	private static int WriteWinGetResult(string scope, WinGetQueryResult result) {
+	private static int WriteWinGetResult(string scope, UpdateProcessResult result) {
 		if (result.Error is { } error) return WriteUpdateCheckFailure(error);
 
 		if (result.ExitCode != 0) {
@@ -167,6 +180,9 @@ internal static partial class Commands {
 
 	private static string EscapeDisplayPath(string path) =>
 		PathControlCharacters().Replace(path, static match => $"\\u{(int)match.Value[0]:X4}");
+
+	private static string QuoteUnixShellArgument(string value) =>
+		"'" + value.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
 
 	[GeneratedRegex(@"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")]
 	private static partial Regex TerminalSequences();

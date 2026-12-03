@@ -114,7 +114,7 @@ public sealed partial class CommandsCheckForUpdatesTests {
 		string? queriedScope = null;
 		var result = await InvokeCheckAsync(new(SeekInstallKind.WinGet, null, scope), http, (actualScope, _) => {
 			queriedScope = actualScope;
-			return Task.FromResult(new WinGetQueryResult(0, output, null, null));
+			return Task.FromResult(new UpdateProcessResult(0, output, null, null));
 		});
 
 		await Assert.That(queriedScope).IsEqualTo(scope);
@@ -135,7 +135,7 @@ public sealed partial class CommandsCheckForUpdatesTests {
 	public async Task WinGet_QueryFailureKeepsClientDetailsOnStderr() {
 		using var http = new ReleaseResponse("{}");
 		var result = await InvokeCheckAsync(new(SeekInstallKind.WinGet, null, "user"), http,
-			static (_, _) => Task.FromResult(new WinGetQueryResult(unchecked((int)0x8A150012), "No sources match.", "Source unavailable.", null)));
+			static (_, _) => Task.FromResult(new UpdateProcessResult(unchecked((int)0x8A150012), "No sources match.", "Source unavailable.", null)));
 
 		await Assert.That(result.Code).IsEqualTo(1);
 		await Assert.That(result.Error).Contains("WinGet exited with code 0x8A150012.");
@@ -151,7 +151,7 @@ public sealed partial class CommandsCheckForUpdatesTests {
 	public async Task WinGet_ClientUnavailableDoesNotUseAnotherChannel() {
 		using var http = new ReleaseResponse("{}");
 		var result = await InvokeCheckAsync(new(SeekInstallKind.WinGet, null, "user"), http,
-			static (_, _) => Task.FromResult(new WinGetQueryResult(1, null, null, "The WinGet App Installer alias could not be found.")));
+			static (_, _) => Task.FromResult(new UpdateProcessResult(1, null, null, "The WinGet App Installer alias could not be found.")));
 
 		await Assert.That(result.Code).IsEqualTo(1);
 		await Assert.That(result.Error).Contains("The WinGet App Installer alias could not be found.");
@@ -193,10 +193,11 @@ public sealed partial class CommandsCheckForUpdatesTests {
 	private static async Task<(int Code, string Out, string Error)> InvokeCheckAsync(
 		SeekInstallation installation,
 		HttpMessageHandler handler,
-		Func<string, CancellationToken, Task<WinGetQueryResult>>? query = null,
+		Func<string, CancellationToken, Task<UpdateProcessResult>>? query = null,
 		string version = "1.2.3",
 		TimeSpan? requestTimeout = null,
-		CancellationToken cancellationToken = default) {
+		CancellationToken cancellationToken = default,
+		Func<string, Version, CancellationToken, Task<HomebrewQueryResult?>>? queryHomebrew = null) {
 		using var stdout = new StringWriter();
 		using var stderr = new StringWriter();
 		var originalOut = ConsoleContext.Out;
@@ -206,6 +207,7 @@ public sealed partial class CommandsCheckForUpdatesTests {
 			ConsoleContext.Error = stderr;
 			int code = await Commands.RunUpdateCheckAsync(version, _ => installation,
 				query ?? ((_, _) => throw new InvalidOperationException("The command unexpectedly queried WinGet.")),
+				queryHomebrew ?? ((_, _, _) => Task.FromResult<HomebrewQueryResult?>(null)),
 				handler, requestTimeout ?? TimeSpan.FromSeconds(10), cancellationToken);
 			return (code, stdout.ToString(), stderr.ToString());
 		} finally {

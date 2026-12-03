@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+
+- Install Seek with `brew install dusrdev/tap/seek` on macOS and Linux for ARM64 and x86-64.
+- `seek check-for-updates` recognizes Homebrew installs and uses local tap metadata to report available upgrades, pins, and newer installed kegs.
+
 ## 2.0.0
 
 ### Upgrading from 1.x
