@@ -33,8 +33,47 @@ jobs:
           version="$(grep -oPm1 '(?<=<Version>)[^<]+' "${{ env.CLI_PROJECT }}")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  nuget-base:
+  nuget-status:
     needs: metadata
+    runs-on: ubuntu-latest
+
+    outputs:
+      complete: ${{ steps.packages.outputs.complete }}
+
+    steps:
+      - name: Check for published NuGet packages
+        id: packages
+        shell: bash
+        env:
+          VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          base_url="$(curl -fsS "$NUGET_SOURCE" | jq -er 'first(.resources[] | select(."@type" == "PackageBaseAddress/3.0.0") | ."@id")')"
+          version="$(printf '%s' "${VERSION%%+*}" | tr '[:upper:]' '[:lower:]')"
+          complete=true
+
+          for package in seek seek.any seek.linux-x64 seek.linux-arm64 seek.osx-x64 seek.osx-arm64; do
+            status="$(curl -sS -I -o /dev/null -w '%{http_code}' "${base_url%/}/$package/$version/$package.nuspec")"
+            case "$status" in
+              200) ;;
+              404)
+                echo "NuGet package $package $version is missing."
+                complete=false
+                ;;
+              *)
+                echo "NuGet package lookup for $package returned HTTP $status." >&2
+                exit 1
+                ;;
+            esac
+          done
+
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+          if [[ "$complete" == true ]]; then
+            echo "All NuGet packages for $version are already published."
+          fi
+
+  nuget-base:
+    needs: nuget-status
+    if: ${{ needs.nuget-status.outputs.complete == 'false' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -46,22 +85,13 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Validate secrets
+      - name: Validate signing secret
         shell: bash
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
           SNK: ${{ secrets.SNK }}
         run: |
-          missing=()
-
-          for name in NUGET_API_KEY SNK; do
-            if [ -z "${!name}" ]; then
-              missing+=("$name")
-            fi
-          done
-
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "Missing required secrets: ${missing[*]}" >&2
+          if [ -z "$SNK" ]; then
+            echo "Missing required secret: SNK" >&2
             exit 1
           fi
 
@@ -114,7 +144,8 @@ jobs:
           if-no-files-found: error
 
   nuget-rid:
-    needs: metadata
+    needs: nuget-status
+    if: ${{ needs.nuget-status.outputs.complete == 'false' }}
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -183,10 +214,11 @@ jobs:
 
   nuget-publish:
     needs:
-      - metadata
       - nuget-base
       - nuget-rid
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
 
     steps:
       - name: Setup .NET 11
@@ -214,10 +246,16 @@ jobs:
           find artifacts/nuget -type f \( -name '*.nupkg' -o -name '*.snupkg' \) -exec cp {} artifacts/all-packages/ \;
           find artifacts/nuget-rid -type f \( -name '*.nupkg' -o -name '*.snupkg' \) -exec cp {} artifacts/all-packages/ \;
 
+      - name: Sign in to NuGet.org with Trusted Publishing
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push packages to NuGet.org
         shell: bash
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           shopt -s nullglob
 
@@ -233,8 +271,69 @@ jobs:
               --skip-duplicate
           done
 
-  binaries:
+  github-release-status:
     needs: metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    outputs:
+      complete: ${{ steps.release.outputs.complete }}
+      exists: ${{ steps.release.outputs.exists }}
+      uploaded_assets: ${{ steps.release.outputs.uploaded_assets }}
+
+    steps:
+      - name: Check for a published GitHub release and its assets
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          response="$RUNNER_TEMP/github-release.json"
+          status="$(curl -sS -o "$response" -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$VERSION")"
+
+          case "$status" in
+            404)
+              echo "No GitHub release exists for $VERSION."
+              printf '%s\n' 'exists=false' 'complete=false' 'uploaded_assets=[]' >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+            200) ;;
+            *)
+              echo "GitHub release lookup for $VERSION returned HTTP $status." >&2
+              exit 1
+              ;;
+          esac
+
+          if jq -e '.draft' "$response" >/dev/null; then
+            echo "GitHub release $VERSION is a draft. Publish it before retrying." >&2
+            exit 1
+          fi
+
+          assets="$(jq -c '[.assets[] | select(.state == "uploaded" and .size > 0) | .name]' "$response")"
+          expected=(seek-win-{x64,arm64}.exe)
+          for rid in win-x86 win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
+            expected+=("seek-$rid.zip" "seek-$rid.zip.sigstore.json")
+          done
+          missing="$(jq -nr --argjson assets "$assets" '$ARGS.positional - $assets | .[]' --args "${expected[@]}")"
+
+          echo 'exists=true' >> "$GITHUB_OUTPUT"
+          echo "uploaded_assets=$assets" >> "$GITHUB_OUTPUT"
+          if [[ -z "$missing" ]]; then
+            echo "Reusing the published GitHub release $VERSION."
+            echo 'complete=true' >> "$GITHUB_OUTPUT"
+          else
+            printf 'Missing GitHub release assets:\n%s\n' "$missing"
+            echo 'complete=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  binaries:
+    needs: github-release-status
+    if: ${{ needs.github-release-status.outputs.complete == 'false' }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -363,6 +462,7 @@ jobs:
   github-release:
     needs:
       - metadata
+      - github-release-status
       - binaries
     runs-on: ubuntu-latest
 
@@ -377,7 +477,8 @@ jobs:
           path: release-artifacts
           merge-multiple: true
 
-      - name: Create or update GitHub release
+      - name: Create GitHub release
+        if: ${{ needs.github-release-status.outputs.exists == 'false' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -407,42 +508,73 @@ jobs:
             exit 1
           fi
 
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" \
-              --title "Release $tag" \
-              --notes-file "$notes_file"
-          else
-            gh release create "$tag" \
-              --title "Release $tag" \
-              --notes-file "$notes_file"
-          fi
+          gh release create "$tag" \
+            --target "$GITHUB_SHA" \
+            --title "Release $tag" \
+            --notes-file "$notes_file"
 
       - name: Upload binaries to GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+          UPLOADED_ASSETS: ${{ needs.github-release-status.outputs.uploaded_assets }}
         run: |
           shopt -s nullglob
 
           for file in release-artifacts/*; do
-            gh release upload "${{ needs.metadata.outputs.version }}" "$file" --clobber
+            if jq -e --arg name "${file##*/}" 'index($name) != null' <<< "$UPLOADED_ASSETS" >/dev/null; then
+              continue
+            fi
+            gh release upload "$VERSION" "$file" --clobber
           done
 
   winget-release:
     needs:
       - metadata
+      - github-release-status
       - github-release
     # winget-releaser updates an existing winget package entry.
     # Bootstrap the first Seek submission manually, then enable this job by
     # configuring WINGET_PACKAGE_IDENTIFIER and WINGET_TOKEN.
-    if: ${{ vars.WINGET_PACKAGE_IDENTIFIER != '' }}
+    if: >-
+      ${{ !cancelled() && vars.WINGET_PACKAGE_IDENTIFIER != '' &&
+          (needs.github-release-status.outputs.complete == 'true' || needs.github-release.result == 'success') }}
     runs-on: ubuntu-latest
     env:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
     steps:
-      - name: Publish GitHub release to WinGet
+      - name: Check for an existing WinGet submission
+        id: submission
         if: ${{ env.WINGET_TOKEN != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGE_ID: ${{ vars.WINGET_PACKAGE_IDENTIFIER }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          package_path="$(printf '%s' "$PACKAGE_ID" | tr . /)"
+          package_initial="$(printf '%s' "${PACKAGE_ID:0:1}" | tr '[:upper:]' '[:lower:]')"
+          versions="$(gh api "repos/microsoft/winget-pkgs/contents/manifests/$package_initial/$package_path" --jq '[.[].name]')"
+          if jq -e --arg version "$VERSION" 'index($version) != null' <<< "$versions" >/dev/null; then
+            echo "WinGet already has $PACKAGE_ID $VERSION."
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          title="New version: $PACKAGE_ID version $VERSION"
+          prs="$(gh pr list --repo microsoft/winget-pkgs --state open --search "\"$PACKAGE_ID version $VERSION\" in:title" --json title,url)"
+          existing="$(jq -r --arg title "$title" '.[] | select(.title == $title) | .url' <<< "$prs")"
+          if [[ -n "$existing" ]]; then
+            printf 'WinGet submission already exists:\n%s\n' "$existing"
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub release to WinGet
+        if: ${{ steps.submission.outputs.exists == 'false' }}
         uses: vedantmgoyal9/winget-releaser@v2
         with:
           identifier: ${{ vars.WINGET_PACKAGE_IDENTIFIER }}
