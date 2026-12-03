@@ -31,10 +31,14 @@ Use the executable that verifies the resolved Cellar. If the first `brew` on `PA
 
 ## 2. Add tap publishing to the release workflow
 
-- [ ] Confirm the proposed tap PR and merge flow before configuring cross-repository credentials. Record the App setup and permissions for `dusrdev/homebrew-tap` and the maintainer steps in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
-- [ ] Add the Homebrew job to [`publish-release.yml`](../.github/workflows/publish-release.yml). Use the existing version and the same release readiness conditions used for WinGet. Allow reuse of existing assets, keep the job independent from NuGet and WinGet, and restrict writes to stable releases from `main`.
-- [ ] Resolve the four GitHub ZIP URLs and SHA-256 digests and update `Formula/seek.rb` in the tap as one validated change. Keep the existing Ruby install and test blocks intact. Add a way to exercise the formula update locally or in CI without tap write credentials.
-- [ ] Implement no-op behavior for a matching formula or a newer version already published, and reuse an open PR for the target version. Test missing and invalid release data, mismatched same-version checksums, a successful update, and an identical rerun. Lint the workflow and verify that tap CI runs for the generated PR before the first production use.
+- [x] Record the tap PR and merge flow, App setup, and required permissions for `dusrdev/homebrew-tap` in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+- [x] Add the Homebrew job to [`publish-release.yml`](../.github/workflows/publish-release.yml). Use the existing version and the same release readiness conditions used for WinGet. Allow reuse of existing assets, keep the job independent from NuGet and WinGet, and restrict writes to stable releases from `main`.
+- [x] Resolve the four GitHub ZIP URLs and SHA-256 digests and update `Formula/seek.rb` in the tap as one validated change. Keep the existing Ruby install and test blocks intact. Provide a dry run against a disposable formula copy without tap write credentials.
+- [x] Implement no-op behavior for a matching formula or a newer version already published, and reuse an open PR for the target version. Test missing and invalid release data, mismatched same-version checksums, a successful update, and an identical rerun. Lint the workflow.
+- [x] Configure the tap GitHub App and its two Seek Actions secrets. Verify that Actions can mint a token with the requested permissions scoped to `dusrdev/homebrew-tap`. [Credential verification](https://github.com/dusrdev/Seek/actions/runs/47117937958)
+- [ ] Verify that the App can submit a tap PR and that the tap’s install checks start before merging the first automated update.
+
+The dry run against the live 2.0.0 release and tap was a no-op. Local fixtures covered a 2.1.0 formula bump, invalid release metadata, and retrying an existing branch or PR. The live credential check made read-only requests. PR creation and PR-triggered CI remain to be verified on the first formula update.
 
 ## 3. Add Homebrew-aware update checks
 

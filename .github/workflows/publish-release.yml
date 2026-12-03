@@ -530,6 +530,76 @@ jobs:
             gh release upload "$VERSION" "$file" --clobber
           done
 
+  homebrew-release:
+    needs:
+      - metadata
+      - github-release-status
+      - github-release
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (needs.github-release-status.outputs.complete == 'true' || needs.github-release.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.metadata.outputs.version }}
+      GIT_TERMINAL_PROMPT: '0'
+
+    steps:
+      - name: Check release version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'stable=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping the Homebrew tap for non-stable version $VERSION."
+          fi
+
+      - name: Checkout
+        if: ${{ steps.version.outputs.stable == 'true' }}
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare and validate Homebrew formula
+        if: ${{ steps.version.outputs.stable == 'true' }}
+        id: formula
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          release_json="$RUNNER_TEMP/seek-release.json"
+          tap="$RUNNER_TEMP/homebrew-tap"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION" > "$release_json"
+          git clone --quiet --branch main --single-branch https://github.com/dusrdev/homebrew-tap.git "$tap"
+          python3 .github/scripts/update-homebrew-formula.py "$VERSION" "$release_json" "$tap/Formula/seek.rb"
+          ruby -c "$tap/Formula/seek.rb"
+          if ! git -C "$tap" diff --quiet -- Formula/seek.rb; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create tap installation token
+        if: ${{ steps.formula.outputs.changed == 'true' }}
+        id: tap-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.HOMEBREW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.HOMEBREW_APP_PRIVATE_KEY }}
+          owner: dusrdev
+          repositories: homebrew-tap
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open or reuse Homebrew update PR
+        if: ${{ steps.formula.outputs.changed == 'true' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+        run: |
+          cd "$RUNNER_TEMP/homebrew-tap"
+          bash "$GITHUB_WORKSPACE/.github/scripts/submit-homebrew-update.sh" "$VERSION"
+
   winget-release:
     needs:
       - metadata
