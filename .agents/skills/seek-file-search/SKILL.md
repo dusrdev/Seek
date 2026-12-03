@@ -12,6 +12,10 @@ Run `seek install-skill` to install the copy bundled with Seek for your user acc
 - Prefer `seek` over `find`, `fd`, or `ls | grep` when the goal is to locate files or directories by path or name pattern.
 - Prefer `rg` instead when the goal is to search inside file contents.
 
+## Check for Seek updates
+
+Run `seek check-for-updates` when asked to check the running copy of Seek. Follow the update guidance for the detected .NET tool or WinGet install. If Seek reports an unknown install method, use the displayed path to identify the copy and treat the GitHub release information as a reference.
+
 ## Core Commands
 
 - Basic path search:

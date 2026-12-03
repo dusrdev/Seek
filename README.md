@@ -33,6 +33,16 @@ A real-world full-path regex benchmark for mp4 paths under the root directory sh
 
 On supported runtimes, NuGet resolves Seek's native AOT package for the current machine automatically. A framework-dependent `Seek.any` fallback package is also published for unsupported or generic environments.
 
+### Check for updates
+
+```bash
+seek check-for-updates
+```
+
+Seek checks the copy you ran. For .NET tools, it checks NuGet.org and prints the update command for the detected global, local, or custom-path install when a newer version is published. For WinGet installs, it shows the upgrade status reported by WinGet for the detected user or machine scope.
+
+If Seek cannot identify the install method, it shows the path to the running copy and reports whether GitHub has a newer release. Use your original install method to update that copy. The check itself makes no changes to your installation.
+
 ## Agent Skill
 
 Install the bundled Seek skill for the current user on Windows, macOS, or Linux.

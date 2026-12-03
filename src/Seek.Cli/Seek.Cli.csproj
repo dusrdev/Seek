@@ -53,6 +53,7 @@
       - Use -a or --all to include hidden and system entries.
       - Replace -h with --hidden and -s with --system. -h now opens help.
       - Run seek install-skill to install or replace the bundled agent skill for your user account.
+      - seek check-for-updates gives NuGet update guidance for global, local, and custom-path tool installs.
     </PackageReleaseNotes>
   </PropertyGroup>
 

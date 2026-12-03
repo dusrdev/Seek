@@ -79,7 +79,7 @@
 - `seek delete` previews candidates by default, prints absolute candidate paths, and only deletes when `apply` is `true`.
 - `seek delete` collapses descendants under matched directories before preview or apply.
 - `seek delete` deletes sequentially, prints one `OK` or `FAIL` line per candidate in apply mode, and returns exit code `1` if any deletion fails.
-- `seek check-for-updates` compares the same version that `--version` displays against the latest published NuGet package version and prints either update instructions or an up-to-date message.
+- `seek check-for-updates` uses the version shown by `--version` and checks the update source for the running copy. .NET tool installs check NuGet.org and use scope-specific update commands. WinGet installs show the scoped WinGet result. Unknown installs show the payload path and GitHub release status.
 - `seek install-skill` writes or replaces `SKILL.md` and `agents/openai.yaml` in `.agents/skills/seek-file-search` under the user's home directory.
 - Worker count is not user-configurable today. `FileSystemSearch` computes it as `Math.Max(1, Environment.ProcessorCount - 1)`.
 - Results are rendered to standard output through `PrettyConsole` when highlighting is enabled.

@@ -35,5 +35,5 @@ The CLI suite passed all 71 tests on macOS and Windows. NativeAOT publishing suc
 
 ## 4. Align release documentation
 
-- [ ] Ask whether to update `README.md`, `CHANGELOG.md`, and `.agents/skills/seek-file-search` for the new public behavior, as required by [`AGENTS.md`](../AGENTS.md).
-- [ ] When preparing the release, review the changelog, `<PackageReleaseNotes>` in `Seek.Cli.csproj`, and the bundled skill together. Describe the user-visible change and verify the release notes agree on the supported update routes.
+- [x] Ask whether to update `README.md`, `CHANGELOG.md`, and `.agents/skills/seek-file-search` for the new public behavior, as required by [`AGENTS.md`](../AGENTS.md).
+- [x] When preparing the release, review the changelog, `<PackageReleaseNotes>` in `Seek.Cli.csproj`, and the bundled skill together. Describe the user-visible change and verify the release notes agree on the supported update routes.
