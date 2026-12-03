@@ -42,10 +42,14 @@ The dry run against the live 2.0.0 release and tap was a no-op. Local fixtures c
 
 ## 3. Add Homebrew-aware update checks
 
-- [ ] Extend the internal install detector after task 1. Match the actual running payload to its keg and official tap and associate it with the correct Homebrew executable. Keep copied and unverified binaries on the unknown route.
-- [ ] Add the read-only Homebrew availability query and route it through `check-for-updates`. Respect pins and multiple kegs based on the verified behavior. Pass subprocess arguments separately, disable automatic refresh, and stop the process on cancellation or timeout.
-- [ ] Render Homebrew status and upgrade instructions with the existing PrettyConsole palette and output pipes. Preserve the previous return-code contract and handle expected failures without deliberately throwing.
-- [ ] Extend the existing channel and command tests for the verified layouts, wrong tap, wrong prefix, copied binary, stale metadata, multiple kegs, pins, errors, and cancellation. Run `dotnet run --project tests/Seek.Cli.Tests`. Verify the installed NativeAOT command on macOS and both Linux runner architectures. Check the existing .NET, WinGet, and unknown routes for regressions.
+- [x] Extend the internal install detector after task 1. Match the actual running payload to its keg and official tap and associate it with the correct Homebrew executable. Keep copied and unverified binaries on the unknown route.
+- [x] Add the read-only Homebrew availability query and route it through `check-for-updates`. Respect pins and multiple kegs based on the verified behavior. Pass subprocess arguments separately, disable automatic refresh, and stop the process on cancellation or timeout.
+- [x] Render Homebrew status and upgrade instructions with the existing PrettyConsole palette and output pipes. Preserve the previous return-code contract and handle expected failures without deliberately throwing.
+- [x] Extend the existing channel and command tests for the verified layouts, wrong tap, wrong prefix, copied binary, stale metadata, multiple kegs, pins, errors, and cancellation. Run `dotnet run --project tests/Seek.Cli.Tests`. Verify the installed NativeAOT command on macOS and both Linux runner architectures. Check the existing .NET, WinGet, and unknown routes for regressions.
+
+The macOS suites passed 89 CLI and 22 core tests. The NativeAOT build identified linked, `opt`, and direct keg launches from a disposable prefix containing spaces while a different `brew` was first on `PATH`. It reported a formula revision separately from the Seek version, recognized newer linked and unlinked kegs, and used GitHub for a standalone copy. A subprocess probe verified that Ctrl-C returned `0` and a timeout returned `1`, with the child process stopped in both cases.
+
+NativeAOT smoke tests and the CLI tests passed on hosted Linux x86-64 and ARM64. The smoke tests used the official tap installation and local formula edits to exercise current, outdated, pinned, older-keg, copied-binary, and failed-query cases. [Linux verification run](https://github.com/dusrdev/Seek/actions/runs/47119929834)
 
 ## 4. Update Seek’s documentation
 

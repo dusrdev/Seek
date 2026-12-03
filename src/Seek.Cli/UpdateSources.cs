@@ -9,9 +9,9 @@ using System.Text.Json;
 
 namespace Seek.Cli;
 
-internal readonly record struct WinGetQueryResult(int ExitCode, string? Output, string? ErrorOutput, string? Error);
+internal readonly record struct UpdateProcessResult(int ExitCode, string? Output, string? ErrorOutput, string? Error);
 
-internal static class UpdateSources {
+internal static partial class UpdateSources {
 	private static readonly SearchValues<char> NumericVersionCharacters = SearchValues.Create("0123456789.");
 
 	internal static async Task<(Version? Version, string? Error)> LookupVersionAsync(
@@ -114,14 +114,21 @@ internal static class UpdateSources {
 		return TryParseVersion(value, out var version) ? version : null;
 	}
 
-	internal static async Task<WinGetQueryResult> QueryWinGetAsync(
+	internal static Task<UpdateProcessResult> QueryWinGetAsync(
 		string scope, CancellationToken cancellationToken) {
 		var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 		var executable = Path.Combine(localAppData, "Microsoft", "WindowsApps", "winget.exe");
 		if (localAppData.Length == 0 || !File.Exists(executable)) {
-			return new(1, null, null, "The WinGet App Installer alias could not be found.");
+			return Task.FromResult(new UpdateProcessResult(1, null, null, "The WinGet App Installer alias could not be found."));
 		}
 
+		var startInfo = CreateUpdateProcess(executable,
+			["list", "--id", SeekInstallation.WinGetPackageId, "--exact", "--source", "winget", "--scope", scope,
+				"--upgrade-available", "--disable-interactivity"]);
+		return RunUpdateProcessAsync(startInfo, "WinGet", cancellationToken);
+	}
+
+	private static ProcessStartInfo CreateUpdateProcess(string executable, ReadOnlySpan<string> arguments) {
 		var startInfo = new ProcessStartInfo(executable) {
 			UseShellExecute = false,
 			CreateNoWindow = true,
@@ -130,34 +137,36 @@ internal static class UpdateSources {
 			StandardOutputEncoding = Encoding.UTF8,
 			StandardErrorEncoding = Encoding.UTF8
 		};
-		foreach (var argument in new[] {
-			"list", "--id", SeekInstallation.WinGetPackageId, "--exact", "--source", "winget", "--scope", scope,
-			"--upgrade-available", "--disable-interactivity"
-		}) {
-			startInfo.ArgumentList.Add(argument);
-		}
+		foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
+		return startInfo;
+	}
 
+	private static async Task<UpdateProcessResult> RunUpdateProcessAsync(ProcessStartInfo startInfo, string source,
+		CancellationToken cancellationToken) {
+		if (cancellationToken.IsCancellationRequested) return default;
 		using var process = new Process { StartInfo = startInfo };
 		try {
-			if (!process.Start()) return new(1, null, null, "Could not start WinGet.");
+			if (!process.Start()) return new(1, null, null, $"Could not start {source}.");
 
-			var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-			var errorOutput = process.StandardError.ReadToEndAsync(cancellationToken);
 			try {
+				if (startInfo.RedirectStandardInput) process.StandardInput.Close();
+				var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+				var errorOutput = process.StandardError.ReadToEndAsync(cancellationToken);
 				await Task.WhenAll(process.WaitForExitAsync(cancellationToken), output, errorOutput)
 					.WaitAsync(cancellationToken).ConfigureAwait(false);
 				return new(process.ExitCode, await output.ConfigureAwait(false), await errorOutput.ConfigureAwait(false), null);
 			} finally {
-				StopWinGet(process);
+				StopUpdateProcess(process);
 			}
 		} catch (Win32Exception exception) {
-			return new(1, null, null, $"Could not run WinGet (Windows error {exception.NativeErrorCode}).");
+			var error = OperatingSystem.IsWindows() ? $"Windows error {exception.NativeErrorCode}" : $"error {exception.NativeErrorCode}";
+			return new(1, null, null, $"Could not run {source} ({error}).");
 		} catch (Exception exception) when (exception is InvalidOperationException or IOException) {
-			return new(1, null, null, "Could not read the WinGet result.");
+			return new(1, null, null, $"Could not read the {source} result.");
 		}
 	}
 
-	private static void StopWinGet(Process process) {
+	private static void StopUpdateProcess(Process process) {
 		try {
 			if (!process.HasExited) process.Kill(entireProcessTree: true);
 		} catch (Exception exception) when (exception is InvalidOperationException or Win32Exception) {

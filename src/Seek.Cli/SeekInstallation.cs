@@ -14,12 +14,13 @@ internal enum SeekInstallKind {
 	DotNetGlobal,
 	DotNetToolPath,
 	DotNetLocal,
-	WinGet
+	WinGet,
+	Homebrew
 }
 
 internal readonly record struct WinGetRegistration(string Scope, string? PackageId, string? SourceId, string? Version, string? TargetPath);
 
-internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? PayloadPath, string? UpdateTarget) {
+internal readonly partial record struct SeekInstallation(SeekInstallKind Kind, string? PayloadPath, string? UpdateTarget) {
 	internal const string WinGetPackageId = "dusrdev.Seek";
 	private const string WinGetSourceId = "Microsoft.Winget.Source_8wekyb3d8bbwe";
 	private const string PackageId = "seek";
@@ -260,7 +261,7 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 		return directory is null ? null : Path.Combine(directory, file.Name);
 	}
 
-	private static string? ResolveDirectory(string? path) {
+	internal static string? ResolveDirectory(string? path) {
 		if (path is null || !Directory.Exists(path)) return null;
 
 		var directory = new DirectoryInfo(path);
@@ -279,10 +280,10 @@ internal readonly record struct SeekInstallation(SeekInstallKind Kind, string? P
 	private static bool MatchesVersion(string? candidate, Version version) =>
 		UpdateSources.TryParseVersion(candidate, out var parsed) && parsed == version;
 
-	private static string? GetString(JsonElement element, string name) =>
+	internal static string? GetString(JsonElement element, string name) =>
 		TryGetProperty(element, name, JsonValueKind.String, out var value) ? value.GetString() : null;
 
-	private static bool TryGetProperty(JsonElement element, string name, JsonValueKind kind, out JsonElement value) {
+	internal static bool TryGetProperty(JsonElement element, string name, JsonValueKind kind, out JsonElement value) {
 		value = default;
 		return element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out value) && value.ValueKind == kind;
 	}
