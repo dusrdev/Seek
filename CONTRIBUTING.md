@@ -32,6 +32,6 @@ dotnet run --project src/Seek.Cli -- --help
 
 ## Publishing a release
 
-NuGet publishing uses a [Trusted Publishing policy](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) for `dusrdev/Seek` and `publish-release.yml`. Leave the policy’s environment blank and allow publishing new versions of `Seek` and its `Seek.*` runtime packages. Set the `NUGET_USER` repository secret to the NuGet.org username authorized by the policy.
+NuGet publishing uses a [Trusted Publishing policy](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) for `dusrdev/Seek`, `publish-release.yml`, and the `production` environment. Allow publishing new versions of `Seek` and its `Seek.*` runtime packages. Set the `NUGET_USER` repository secret to the NuGet.org username authorized by the policy.
 
 Run **Publish Release** from `main`. To recover from a partial release, dispatch the same workflow again with the same version and package source. It reuses an existing GitHub release and uploads only missing assets. If all NuGet packages for the version are already published, it skips NuGet packing. WinGet uses the published GitHub installers and skips versions that are already in WinGet or have an open update pull request.
