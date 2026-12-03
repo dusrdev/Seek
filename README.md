@@ -25,6 +25,8 @@ A real-world full-path regex benchmark for mp4 paths under the root directory sh
 - Console UI by [PrettyConsole](https://github.com/dusrdev/PrettyConsole/)
 - CLI and argument parsing use a private fork of ConsoleAppFramework with custom features and fixes. [Upstream project](https://github.com/Cysharp/ConsoleAppFramework)
 
+Run `seek --licenses` to read the bundled ConsoleAppFramework and PrettyConsole licenses offline.
+
 ## Install
 
 - winget: `winget install dusrdev.Seek`

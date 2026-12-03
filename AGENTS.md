@@ -37,6 +37,7 @@
 - The CLI also exposes a named destructive subcommand wired via `app.Add("delete", Commands.DeleteAsync)`.
 - The CLI also exposes a named utility subcommand wired via `app.Add("check-for-updates", Commands.CheckForUpdatesAsync)`.
 - The CLI installs its bundled agent skill via `app.Add("install-skill", Commands.InstallSkill)`.
+- The CLI displays bundled third-party license notices via `app.Add("--licenses", Commands.Licenses)`.
 - The default command positional argument is the search query.
 - Current arguments and defaults from `Commands.SearchAsync`:
   - `query`: required positional argument.
@@ -145,7 +146,7 @@
 - The package embeds:
   - the repository `README.md` as package readme
   - `assets/seek-icon.png` as package icon, packed to `seek-icon.png`
-- The CLI build compiles the agent skill's Markdown and YAML files into the executable via `src/Seek.Cli/BundledSkill.targets`.
+- The CLI build compiles the agent skill files and third-party license notices into the executable via `src/Seek.Cli/BundledContent.targets`.
 - `DotnetToolSettings.xml` is generated into the `.nupkg` by the SDK during packing.
 - ConsoleAppFramework generates the default `--version` value from `<Version>` in `src/Seek.Cli/Seek.Cli.csproj`.
 - The release workflow materializes a base64-encoded `SNK` GitHub secret into a temporary `.snk` file and passes it as `StrongNameKeyPath`.

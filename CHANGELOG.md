@@ -13,6 +13,7 @@
 - `seek check-for-updates` identifies the copy you ran and shows update guidance for its .NET tool or WinGet install scope. If the install method is unknown, it shows the running path and reports GitHub release information.
 - Run `seek install-skill` to install or replace the bundled search skill for your user account on Windows, macOS, or Linux.
 - Use `-a` or `--all` to include both hidden and system entries in search and delete.
+- Run `seek --licenses` to read the bundled ConsoleAppFramework and PrettyConsole licenses offline.
 
 ## 1.2.1
 

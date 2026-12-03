@@ -55,6 +55,7 @@
       - seek check-for-updates gives NuGet update guidance for global, local, and custom-path tool installs.
       - Run seek install-skill to install or replace the bundled agent skill.
       - Use -a or --all to include hidden and system entries.
+      - Run seek --licenses to read the bundled ConsoleAppFramework and PrettyConsole licenses.
     </PackageReleaseNotes>
   </PropertyGroup>
 
@@ -85,7 +86,7 @@
     <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 
-  <Import Project="BundledSkill.targets" />
+  <Import Project="BundledContent.targets" />
 
   <Target Name="ExcludeAotSymbolsFromToolPackages" AfterTargets="PackTool" Condition="'$(PackAsTool)' == 'true' and '$(PublishAot)' == 'true'">
     <ItemGroup>

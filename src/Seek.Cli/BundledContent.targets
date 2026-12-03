@@ -1,14 +1,18 @@
 <Project>
   <PropertyGroup>
     <SeekSkillDirectory>$(MSBuildThisFileDirectory)../../.agents/skills/seek-file-search</SeekSkillDirectory>
+    <ConsoleAppFrameworkLicense>$(MSBuildThisFileDirectory)assets/ConsoleAppFramework.LICENSE.txt</ConsoleAppFrameworkLicense>
+    <PrettyConsoleLicense>$(MSBuildThisFileDirectory)assets/PrettyConsole.LICENSE.txt</PrettyConsoleLicense>
   </PropertyGroup>
 
-  <UsingTask TaskName="GenerateSeekSkillSource"
+  <UsingTask TaskName="GenerateSeekBundledContentSource"
              TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <MarkdownPath ParameterType="System.String" Required="true" />
       <MetadataPath ParameterType="System.String" Required="true" />
+      <ConsoleAppFrameworkLicensePath ParameterType="System.String" Required="true" />
+      <PrettyConsoleLicensePath ParameterType="System.String" Required="true" />
       <OutputPath ParameterType="System.String" Required="true" />
     </ParameterGroup>
     <Task>
@@ -22,6 +26,11 @@
         source.AppendLine("internal static class BundledSkill {");
         AppendFile("Markdown", MarkdownPath);
         AppendFile("Metadata", MetadataPath);
+        source.AppendLine("}");
+        source.AppendLine();
+        source.AppendLine("internal static class BundledLicenses {");
+        AppendFile("ConsoleAppFramework", ConsoleAppFrameworkLicensePath);
+        AppendFile("PrettyConsole", PrettyConsoleLicensePath);
         source.AppendLine("}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
@@ -42,18 +51,20 @@
     </Task>
   </UsingTask>
 
-  <Target Name="GenerateBundledSeekSkill"
-          Inputs="$(MSBuildThisFileFullPath);$(SeekSkillDirectory)/SKILL.md;$(SeekSkillDirectory)/agents/openai.yaml"
-          Outputs="$(IntermediateOutputPath)BundledSkill.g.cs">
-    <GenerateSeekSkillSource MarkdownPath="$(SeekSkillDirectory)/SKILL.md"
-                             MetadataPath="$(SeekSkillDirectory)/agents/openai.yaml"
-                             OutputPath="$(IntermediateOutputPath)BundledSkill.g.cs" />
+  <Target Name="GenerateBundledContent"
+          Inputs="$(MSBuildThisFileFullPath);$(SeekSkillDirectory)/SKILL.md;$(SeekSkillDirectory)/agents/openai.yaml;$(ConsoleAppFrameworkLicense);$(PrettyConsoleLicense)"
+          Outputs="$(IntermediateOutputPath)BundledContent.g.cs">
+    <GenerateSeekBundledContentSource MarkdownPath="$(SeekSkillDirectory)/SKILL.md"
+                                      MetadataPath="$(SeekSkillDirectory)/agents/openai.yaml"
+                                      ConsoleAppFrameworkLicensePath="$(ConsoleAppFrameworkLicense)"
+                                      PrettyConsoleLicensePath="$(PrettyConsoleLicense)"
+                                      OutputPath="$(IntermediateOutputPath)BundledContent.g.cs" />
   </Target>
 
-  <Target Name="CompileBundledSeekSkill" BeforeTargets="CoreCompile" DependsOnTargets="GenerateBundledSeekSkill">
+  <Target Name="CompileBundledContent" BeforeTargets="CoreCompile" DependsOnTargets="GenerateBundledContent">
     <ItemGroup>
-      <Compile Include="$(IntermediateOutputPath)BundledSkill.g.cs" />
-      <FileWrites Include="$(IntermediateOutputPath)BundledSkill.g.cs" />
+      <Compile Include="$(IntermediateOutputPath)BundledContent.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)BundledContent.g.cs" />
     </ItemGroup>
   </Target>
 </Project>
